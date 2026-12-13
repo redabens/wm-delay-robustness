@@ -27,10 +27,15 @@ Open [`notebooks/week1_baseline.ipynb`](notebooks/week1_baseline.ipynb) in
 or Kaggle, select a GPU runtime (T4 is enough), and *Run all*. The notebook:
 
 1. clones this repository,
-2. runs `scripts/setup_env.sh`, which builds a Python 3.10 environment (required by jepa-wms) with
+2. on Colab, mounts Google Drive and writes all results to `MyDrive/wm-delay-robustness/results/`
+   (set `USE_DRIVE = False` to use the runtime disk; Kaggle and local runs use the work directory),
+3. runs `scripts/setup_env.sh`, which builds a Python 3.10 environment (required by jepa-wms) with
    [uv](https://github.com/astral-sh/uv) and installs a pinned commit of `facebookresearch/jepa-wms`,
-3. runs a one-episode smoke test,
-4. runs the 10-episode baseline and shows the results.
+4. runs a one-episode smoke test,
+5. runs the 10-episode baseline with `--resume` and shows the results.
+
+If the runtime disconnects, *Run all* again: the episodes already in the run's CSV are skipped and the run
+continues from the first missing one.
 
 ## Running from a shell
 
@@ -38,7 +43,7 @@ or Kaggle, select a GPU runtime (T4 is enough), and *Run all*. The notebook:
 git clone https://github.com/redabens/wm-delay-robustness.git
 bash wm-delay-robustness/scripts/setup_env.sh            # creates ../jepa-wms and ../.venv-jepa
 source jepa_env.sh
-$PY wm-delay-robustness/scripts/run_baseline.py --seed 1 --episodes 10
+$PY wm-delay-robustness/scripts/run_baseline.py --seed 1 --episodes 10 --resume
 ```
 
 Pretrained weights are downloaded from the [facebook/jepa-wms](https://huggingface.co/facebook/jepa-wms)
@@ -55,20 +60,28 @@ goal states in the simulator, so no dataset download is needed.
   released and decoding does not affect actions).
 - **GPU memory**: the 300 CEM candidates are scored in chunks of 50 (`--cem-chunk-size`), so planning fits
   on a 16 GB T4. Each candidate's cost is independent of the others, so the costs are the same as in one batch.
+- **Seeding**: every episode resets the Python, NumPy and torch generators (including the planner's CEM
+  generator) to its own episode seed. An episode's result therefore does not depend on which episodes ran
+  before it in the same session, which is what makes `--resume` exact.
 - **Dependencies**: `envs/requirements-jepa-wall.txt` is jepa-wms' dependency list minus Metaworld, D4RL and
   mujoco-py, whose git sources no longer resolve and which Wall does not use.
 
 ## Outputs
 
-Each run writes `results/<run_id>/`:
+Each run writes `<out>/<run_id>/`, where `<out>` is `--out` (default `results/`) and `<run_id>` is
+`<model>_baseline_seed<S>_ep<N>` (or `--run-name`):
 
 | File | Content |
 |------|---------|
 | `episodes.csv` | one row per episode: seed, episode seed, success, final distance to goal, time, planner settings, delay/noise level |
 | `summary.json` | success rate, mean and std time per episode, GPU, torch version, commits of both repositories |
 | `eval_config.yaml` | the exact merged config used |
+| `episodes/` | per-episode videos and plots written by jepa-wms (not versioned in git) |
 
-The CSV is rewritten after every episode, so a disconnected Colab session still leaves partial results.
+`episodes.csv` and `summary.json` are rewritten after every episode (through a temporary file, so a crash never
+leaves a truncated file); `summary.json` has `"complete": false` until all episodes are done. Running the
+same command with `--resume` skips the finished episodes. It refuses to resume if the merged config differs
+from the saved `eval_config.yaml`, and without `--resume` it refuses to touch a run that already has results.
 
 ## Repository layout
 
