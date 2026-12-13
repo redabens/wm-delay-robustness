@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv*/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
+# Run outputs: keep CSV/JSON summaries, drop heavy episode artefacts.
+results/**/episodes/
+results/**/*.gif
+results/**/*.mp4
+results/**/*.pdf
