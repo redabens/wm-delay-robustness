@@ -22,6 +22,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from wmdelay.chunking import patch_planner_cost_function  # noqa: E402
 from wmdelay.config import build_run_config, episode_seed, load_yaml, save_yaml  # noqa: E402
 from wmdelay.results import EpisodeResult, summarize, write_csv  # noqa: E402
 
@@ -38,6 +39,12 @@ def parse_args() -> argparse.Namespace:
         "--jepa-wms-dir",
         default=os.environ.get("JEPA_WMS_DIR", str(REPO_ROOT.parent / "jepa-wms")),
         help="path to the facebookresearch/jepa-wms checkout",
+    )
+    p.add_argument(
+        "--cem-chunk-size",
+        type=int,
+        default=50,
+        help="CEM candidates scored per forward pass (same results, less GPU memory); 0 = all at once",
     )
     p.add_argument(
         "--smoke",
@@ -136,6 +143,7 @@ def main() -> None:
     cfg.local_seed = cfg.meta.seed
     make_env(cfg)  # sets max_episode_steps / action dims on cfg, as upstream does
     agent = GC_Agent(cfg, model, dset=None, preprocessor=preprocessor)
+    patch_planner_cost_function(agent.planner, args.cem_chunk_size)
     env = make_env(cfg)
     evaluator = PlanEvaluator(cfg, agent)
 
@@ -171,6 +179,8 @@ def main() -> None:
     summary = summarize(results) | {
         "run_id": run_id,
         "model_load_time_s": round(load_time, 1),
+        "cem_chunk_size": args.cem_chunk_size,
+        "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
         "gpu": torch.cuda.get_device_name(0),
         "torch": torch.__version__,
         "python": platform.python_version(),

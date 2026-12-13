@@ -22,6 +22,9 @@ if ! command -v uv >/dev/null 2>&1; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
 export PATH="$HOME/.local/bin:$PATH"
+# Colab sets UV_SYSTEM_PYTHON=true, which makes `uv pip` target the system Python instead of
+# our 3.10 venv. Unset it and also pass --python explicitly below.
+unset UV_SYSTEM_PYTHON
 
 if [ ! -d "$JEPA_DIR/.git" ]; then
   echo "==> cloning jepa-wms"
@@ -36,10 +39,10 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 
 echo "==> installing dependencies (torch, jepa-wms deps for Wall)"
-VIRTUAL_ENV="$VENV" uv pip install --quiet -r "$REPO_DIR/envs/requirements-jepa-wall.txt"
+uv pip install --python "$VENV/bin/python" --quiet -r "$REPO_DIR/envs/requirements-jepa-wall.txt"
 # --no-deps: jepa-wms' own dependency list pulls Metaworld/D4RL from git branches that no longer resolve.
-VIRTUAL_ENV="$VENV" uv pip install --quiet --no-deps -e "$JEPA_DIR"
-VIRTUAL_ENV="$VENV" uv pip install --quiet -e "$REPO_DIR"
+uv pip install --python "$VENV/bin/python" --quiet --no-deps -e "$JEPA_DIR"
+uv pip install --python "$VENV/bin/python" --quiet -e "$REPO_DIR"
 
 "$VENV/bin/python" - <<'PY'
 import torch
