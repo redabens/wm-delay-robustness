@@ -1,0 +1,9 @@
+# Week 1 baseline: pretrained DINO-WM planning on Wall with CEM, clean observations.
+# Paths in `upstream_config` are relative to the jepa-wms checkout.
+model_name: dino_wm_wall
+env: wall
+upstream_config: configs/evals/simu_env_planning/wall/dino-wm/wall_L2_cem_sourcerandstate_H6_nas6_ctxt2_r224_alpha0.1_ep96_decode.yaml
+seed: 1
+episodes: 10
+# Extra dotted-key overrides applied on top of the upstream config (optional).
+overrides: {}
