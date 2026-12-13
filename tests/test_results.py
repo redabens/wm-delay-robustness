@@ -1,8 +1,9 @@
 import math
+from dataclasses import asdict
 
 import pytest
 
-from wmdelay.results import CSV_FIELDS, EpisodeResult, read_csv, summarize, write_csv
+from wmdelay.results import CSV_FIELDS, EpisodeResult, read_csv, read_results, summarize, write_csv
 
 
 def _ep(i: int, success: bool, t: float, d: float = 1.0) -> EpisodeResult:
@@ -52,3 +53,29 @@ def test_summarize_single_episode_has_zero_std():
 def test_summarize_rejects_empty():
     with pytest.raises(ValueError):
         summarize([])
+
+
+def test_read_results_restores_types(tmp_path):
+    path = write_csv([_ep(0, True, 10.0, d=float("nan")), _ep(1, False, 12.5)], tmp_path / "episodes.csv")
+    rows = read_results(path)
+    assert rows[1] == _ep(1, False, 12.5)
+    assert rows[0].success is True and rows[1].success is False
+    assert isinstance(rows[0].episode_seed, int)
+    assert math.isnan(rows[0].end_distance)
+
+
+def test_read_results_fills_columns_missing_from_older_csvs(tmp_path):
+    path = tmp_path / "old.csv"
+    old_fields = [f for f in CSV_FIELDS if f not in ("obs_delay_steps", "obs_noise_std")]
+    row = asdict(_ep(0, True, 1.0))
+    path.write_text(",".join(old_fields) + "\n" + ",".join(str(row[f]) for f in old_fields) + "\n")
+    (r,) = read_results(path)
+    assert r.obs_delay_steps == 0 and r.obs_noise_std == 0.0
+
+
+def test_write_csv_replaces_file_and_leaves_no_temp(tmp_path):
+    path = tmp_path / "episodes.csv"
+    write_csv([_ep(0, True, 1.0)], path)
+    write_csv([_ep(0, True, 1.0), _ep(1, True, 2.0)], path)
+    assert len(read_csv(path)) == 2
+    assert [p.name for p in tmp_path.iterdir()] == ["episodes.csv"]

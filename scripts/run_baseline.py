@@ -2,8 +2,11 @@
 
 Inference only: no training. Needs a CUDA GPU (jepa-wms' planning agent assumes one).
 
+Each episode is seeded on its own, and the CSV is rewritten after every episode, so an interrupted run can be
+continued with ``--resume``: finished episodes are skipped and the summary covers all of them.
+
 Example:
-    python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1
+    python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1 --resume
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from wmdelay.checkpoint import load_completed, remaining_episodes, run_name  # noqa: E402
 from wmdelay.chunking import patch_planner_cost_function  # noqa: E402
 from wmdelay.config import build_run_config, episode_seed, load_yaml, save_yaml  # noqa: E402
 from wmdelay.results import EpisodeResult, summarize, write_csv  # noqa: E402
@@ -34,7 +38,20 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--config", default=str(REPO_ROOT / "configs/wall_dino_wm_baseline.yaml"))
     p.add_argument("--episodes", type=int, help="override the number of episodes")
     p.add_argument("--seed", type=int, help="override the seed")
-    p.add_argument("--out", default=str(REPO_ROOT / "results"), help="directory for CSV and logs")
+    p.add_argument(
+        "--out",
+        default=str(REPO_ROOT / "results"),
+        help="parent directory for run outputs (e.g. a mounted Google Drive folder)",
+    )
+    p.add_argument(
+        "--run-name",
+        help="name of the run directory (default: <model>_baseline_seed<S>_ep<N>; smoke runs add a timestamp)",
+    )
+    p.add_argument(
+        "--resume",
+        action="store_true",
+        help="if the run directory already has results, skip the finished episodes (the config must match)",
+    )
     p.add_argument(
         "--jepa-wms-dir",
         default=os.environ.get("JEPA_WMS_DIR", str(REPO_ROOT.parent / "jepa-wms")),
@@ -59,6 +76,21 @@ def _git_commit(path: Path) -> str:
         return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True).strip()
     except Exception:
         return "unknown"
+
+
+def _write_json(data: dict, path: Path) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2))
+    os.replace(tmp, path)
+
+
+def _seed_episode(agent, seed: int) -> None:
+    """Reset every RNG the planner uses, so an episode's result does not depend on the episodes run before it."""
+    from evals.simu_env_planning.planning.utils import set_seed
+
+    set_seed(seed)  # python, numpy, torch (CPU and CUDA default generators)
+    agent.local_generator.manual_seed(seed)
+    agent.local_gpu_generator.manual_seed(seed)  # the same object is used by the CEM planner
 
 
 def _init_single_process_group() -> None:
@@ -95,16 +127,35 @@ def main() -> None:
     if not (jepa_dir / "hubconf.py").exists():
         sys.exit(f"jepa-wms checkout not found at {jepa_dir} (set --jepa-wms-dir or JEPA_WMS_DIR)")
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    tag = "smoke" if args.smoke else "baseline"
-    run_id = f"{run_cfg['model_name']}_{tag}_seed{run_cfg['seed']}_{stamp}"
+    total_episodes = int(run_cfg["episodes"])
+    if args.run_name:
+        run_id = args.run_name
+    elif args.smoke:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        run_id = f"{run_name(run_cfg['model_name'], 'smoke', run_cfg['seed'], total_episodes)}_{stamp}"
+    else:
+        run_id = run_name(run_cfg["model_name"], "baseline", run_cfg["seed"], total_episodes)
     run_dir = Path(args.out).resolve() / run_id
+    if (run_dir / "episodes.csv").exists() and not args.resume:
+        sys.exit(f"{run_dir} already has results. Add --resume to continue it, or pass a new --run-name.")
     run_dir.mkdir(parents=True, exist_ok=True)
 
     eval_cfg = build_run_config(run_cfg, jepa_dir, out_dir=run_dir)
+    try:
+        completed = load_completed(run_dir, eval_cfg)
+    except ValueError as e:
+        sys.exit(f"Cannot resume {run_dir}: {e}")
+    todo = remaining_episodes(total_episodes, completed)
     eval_cfg_path = run_dir / "eval_config.yaml"
     save_yaml(eval_cfg, eval_cfg_path)
     log.info("Run %s -> %s", run_id, run_dir)
+    if completed:
+        log.info("Resuming: %d episode(s) already done, %d to run", len(completed), len(todo))
+    summary_path = run_dir / "summary.json"
+    if not todo and summary_path.exists() and json.loads(summary_path.read_text()).get("complete"):
+        print(summary_path.read_text())
+        print(f"All {total_episodes} episodes already done. CSV: {run_dir / 'episodes.csv'}")
+        return
 
     # Heavy imports only from here, so --help works without the jepa-wms environment.
     sys.path.insert(0, str(jepa_dir))
@@ -121,6 +172,34 @@ def main() -> None:
     from evals.simu_env_planning.planning.gc_agent import GC_Agent
     from evals.simu_env_planning.planning.plan_evaluator import PlanEvaluator
     from evals.simu_env_planning.planning.utils import set_seed
+
+    def write_summary(results: list[EpisodeResult], load_time: float) -> dict:
+        summary = summarize(results) | {
+            "run_id": run_id,
+            "complete": len(results) == total_episodes,
+            "episodes_planned": total_episodes,
+            "resumed_episodes": len(completed),
+            "planner_seeding": "per_episode",
+            "model_load_time_s": round(load_time, 1),
+            "cem_chunk_size": args.cem_chunk_size,
+            # Peak of the latest session only, when the run was resumed.
+            "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+            "gpu": torch.cuda.get_device_name(0),
+            "torch": torch.__version__,
+            "python": platform.python_version(),
+            "jepa_wms_commit": _git_commit(jepa_dir),
+            "wm_delay_robustness_commit": _git_commit(REPO_ROOT),
+        }
+        _write_json(summary, summary_path)
+        return summary
+
+    csv_path = run_dir / "episodes.csv"
+    results: list[EpisodeResult] = list(completed)
+    if not todo:  # all episodes in the CSV but no final summary (crash right after the last episode)
+        summary = write_summary(results, load_time=0.0)
+        print(json.dumps(summary, indent=2))
+        print(f"CSV: {csv_path}")
+        return
 
     _init_single_process_group()
     torch.backends.cudnn.benchmark = True
@@ -147,9 +226,8 @@ def main() -> None:
     env = make_env(cfg)
     evaluator = PlanEvaluator(cfg, agent)
 
-    csv_path = run_dir / "episodes.csv"
-    results: list[EpisodeResult] = []
-    for ep in range(int(cfg.meta.eval_episodes)):
+    for ep in todo:
+        _seed_episode(agent, episode_seed(int(cfg.local_seed), ep))
         start = time.time()
         out = evaluator.eval(cfg, agent, env, task_idx=0, ep=ep)
         torch.cuda.synchronize()
@@ -173,21 +251,19 @@ def main() -> None:
                 iterations=int(cfg.planner.iterations),
             )
         )
+        results.sort(key=lambda r: r.episode)
         write_csv(results, csv_path)  # rewrite after each episode: survives a Colab disconnect
-        log.info("Episode %d: success=%s time=%.1fs end_dist=%.3f", ep, bool(success), elapsed, float(end_distance))
+        summary = write_summary(results, load_time)
+        log.info(
+            "Episode %d: success=%s time=%.1fs end_dist=%.3f (%d/%d done)",
+            ep,
+            bool(success),
+            elapsed,
+            float(end_distance),
+            len(results),
+            total_episodes,
+        )
 
-    summary = summarize(results) | {
-        "run_id": run_id,
-        "model_load_time_s": round(load_time, 1),
-        "cem_chunk_size": args.cem_chunk_size,
-        "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
-        "gpu": torch.cuda.get_device_name(0),
-        "torch": torch.__version__,
-        "python": platform.python_version(),
-        "jepa_wms_commit": _git_commit(jepa_dir),
-        "wm_delay_robustness_commit": _git_commit(REPO_ROOT),
-    }
-    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
     print(f"CSV: {csv_path}")
 
