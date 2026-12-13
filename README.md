@@ -53,6 +53,8 @@ goal states in the simulator, so no dataset download is needed.
 - **Changes to the upstream config** (`src/wmdelay/config.py`): single GPU, number of episodes and seed set
   from the command line, decoder heads and per-iteration decoding disabled (the Wall state head is not
   released and decoding does not affect actions).
+- **GPU memory**: the 300 CEM candidates are scored in chunks of 50 (`--cem-chunk-size`), so planning fits
+  on a 16 GB T4. Each candidate's cost is independent of the others, so the costs are the same as in one batch.
 - **Dependencies**: `envs/requirements-jepa-wall.txt` is jepa-wms' dependency list minus Metaworld, D4RL and
   mujoco-py, whose git sources no longer resolve and which Wall does not use.
 
