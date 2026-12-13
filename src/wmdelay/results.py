@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import math
+import os
 import statistics
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, fields
@@ -32,22 +33,58 @@ class EpisodeResult:
 
 
 CSV_FIELDS = [f.name for f in fields(EpisodeResult)]
+# Annotations are strings because of ``from __future__ import annotations``.
+_FIELD_TYPES = {f.name: {"bool": bool, "int": int, "float": float, "str": str}[f.type] for f in fields(EpisodeResult)}
 
 
 def write_csv(results: Iterable[EpisodeResult], path: str | Path) -> Path:
+    """Write all rows to a temporary file, then rename it over ``path``.
+
+    A crash or disconnect during the write leaves the previous complete CSV in place, never a truncated one.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as f:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
         writer.writeheader()
         for r in results:
             writer.writerow(asdict(r))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
     return path
 
 
 def read_csv(path: str | Path) -> list[dict[str, str]]:
     with open(path, newline="") as f:
         return list(csv.DictReader(f))
+
+
+def _parse_bool(value: str) -> bool:
+    if value in ("True", "true", "1"):
+        return True
+    if value in ("False", "false", "0"):
+        return False
+    raise ValueError(f"not a boolean: {value!r}")
+
+
+_PARSERS = {bool: _parse_bool, int: int, float: float, str: str}
+
+
+def read_results(path: str | Path) -> list[EpisodeResult]:
+    """Read a CSV written by :func:`write_csv` back into typed :class:`EpisodeResult` rows.
+
+    Columns missing from older CSVs take the dataclass default; a missing column without default is an error.
+    """
+    out = []
+    for row in read_csv(path):
+        kwargs = {}
+        for f in fields(EpisodeResult):
+            if f.name in row and row[f.name] != "":
+                kwargs[f.name] = _PARSERS[_FIELD_TYPES[f.name]](row[f.name])
+        out.append(EpisodeResult(**kwargs))
+    return out
 
 
 def _mean_std(values: Sequence[float]) -> tuple[float, float]:
