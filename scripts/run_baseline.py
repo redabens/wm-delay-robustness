@@ -1,0 +1,186 @@
+"""Plan with a pretrained jepa-wms world model on Wall and save one CSV row per episode.
+
+Inference only: no training. Needs a CUDA GPU (jepa-wms' planning agent assumes one).
+
+Example:
+    python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import platform
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from wmdelay.config import build_run_config, episode_seed, load_yaml, save_yaml  # noqa: E402
+from wmdelay.results import EpisodeResult, summarize, write_csv  # noqa: E402
+
+log = logging.getLogger("run_baseline")
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", default=str(REPO_ROOT / "configs/wall_dino_wm_baseline.yaml"))
+    p.add_argument("--episodes", type=int, help="override the number of episodes")
+    p.add_argument("--seed", type=int, help="override the seed")
+    p.add_argument("--out", default=str(REPO_ROOT / "results"), help="directory for CSV and logs")
+    p.add_argument(
+        "--jepa-wms-dir",
+        default=os.environ.get("JEPA_WMS_DIR", str(REPO_ROOT.parent / "jepa-wms")),
+        help="path to the facebookresearch/jepa-wms checkout",
+    )
+    p.add_argument(
+        "--smoke",
+        action="store_true",
+        help="1 episode with a tiny planner, to check the install in about a minute",
+    )
+    return p.parse_args()
+
+
+def _git_commit(path: Path) -> str:
+    try:
+        return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def _init_single_process_group() -> None:
+    """jepa-wms calls torch.distributed (barrier, world size) even on one GPU."""
+    import torch.distributed as dist
+
+    if dist.is_initialized():
+        return
+    os.environ.setdefault("MASTER_ADDR", "127.0.0.1")
+    os.environ.setdefault("MASTER_PORT", "29517")
+    dist.init_process_group(backend="gloo", rank=0, world_size=1)
+
+
+def main() -> None:
+    args = parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    run_cfg = load_yaml(args.config)
+    if args.seed is not None:
+        run_cfg["seed"] = args.seed
+    if args.episodes is not None:
+        run_cfg["episodes"] = args.episodes
+    if args.smoke:
+        run_cfg["episodes"] = 1
+        run_cfg.setdefault("overrides", {})
+        run_cfg["overrides"] = {
+            **(run_cfg["overrides"] or {}),
+            "planner.iterations": 2,
+            "planner.num_samples": 10,
+            "planner.num_elites": 2,
+        }
+
+    jepa_dir = Path(args.jepa_wms_dir).resolve()
+    if not (jepa_dir / "hubconf.py").exists():
+        sys.exit(f"jepa-wms checkout not found at {jepa_dir} (set --jepa-wms-dir or JEPA_WMS_DIR)")
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    tag = "smoke" if args.smoke else "baseline"
+    run_id = f"{run_cfg['model_name']}_{tag}_seed{run_cfg['seed']}_{stamp}"
+    run_dir = Path(args.out).resolve() / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    eval_cfg = build_run_config(run_cfg, jepa_dir, out_dir=run_dir)
+    eval_cfg_path = run_dir / "eval_config.yaml"
+    save_yaml(eval_cfg, eval_cfg_path)
+    log.info("Run %s -> %s", run_id, run_dir)
+
+    # Heavy imports only from here, so --help works without the jepa-wms environment.
+    sys.path.insert(0, str(jepa_dir))
+    os.chdir(jepa_dir)
+    import torch
+    from omegaconf import OmegaConf
+
+    if not torch.cuda.is_available():
+        sys.exit("No CUDA GPU found. On Colab: Runtime > Change runtime type > GPU. On Kaggle: Accelerator > GPU.")
+
+    import hubconf
+    from evals.simu_env_planning.envs.init import make_env
+    from evals.simu_env_planning.planning.common.parser import parse_cfg
+    from evals.simu_env_planning.planning.gc_agent import GC_Agent
+    from evals.simu_env_planning.planning.plan_evaluator import PlanEvaluator
+    from evals.simu_env_planning.planning.utils import set_seed
+
+    _init_single_process_group()
+    torch.backends.cudnn.benchmark = True
+
+    t0 = time.time()
+    model, preprocessor = hubconf._load_model_with_config(
+        str(eval_cfg_path), model_name=run_cfg["model_name"], device="cuda:0", pretrained=True
+    )
+    load_time = time.time() - t0
+    log.info("Model loaded in %.1fs", load_time)
+
+    # Same setup as evals.simu_env_planning.eval.main_distributed_episodes_eval, for one process.
+    eval_cfg["frameskip"] = eval_cfg["model_kwargs"]["data"]["custom"]["frameskip"]
+    eval_cfg["work_dir"] = str(run_dir / "episodes")
+    cfg = parse_cfg(OmegaConf.create(eval_cfg))
+    set_seed(cfg.meta.seed)
+    cfg.rank, cfg.world_size, cfg.device = 0, 1, "cuda:0"
+    cfg.num_active_gpus, cfg.active_ranks = 1, [0]
+    cfg.action_ratio = 1 if cfg.planner.repeat_actskip else cfg.frameskip // model.action_skip
+    cfg.local_seed = cfg.meta.seed
+    make_env(cfg)  # sets max_episode_steps / action dims on cfg, as upstream does
+    agent = GC_Agent(cfg, model, dset=None, preprocessor=preprocessor)
+    env = make_env(cfg)
+    evaluator = PlanEvaluator(cfg, agent)
+
+    csv_path = run_dir / "episodes.csv"
+    results: list[EpisodeResult] = []
+    for ep in range(int(cfg.meta.eval_episodes)):
+        start = time.time()
+        out = evaluator.eval(cfg, agent, env, task_idx=0, ep=ep)
+        torch.cuda.synchronize()
+        elapsed = time.time() - start
+        _expert_success, success, reward, _sd, end_distance = out[:5]
+        results.append(
+            EpisodeResult(
+                run_id=run_id,
+                model=run_cfg["model_name"],
+                env=run_cfg.get("env", "wall"),
+                seed=int(cfg.meta.seed),
+                episode=ep,
+                episode_seed=episode_seed(int(cfg.local_seed), ep),
+                success=bool(success),
+                end_distance=float(end_distance),
+                reward=float(reward),
+                episode_time_s=round(elapsed, 3),
+                planner=str(cfg.planner.planner_name),
+                horizon=int(cfg.planner.horizon),
+                num_samples=int(cfg.planner.num_samples),
+                iterations=int(cfg.planner.iterations),
+            )
+        )
+        write_csv(results, csv_path)  # rewrite after each episode: survives a Colab disconnect
+        log.info("Episode %d: success=%s time=%.1fs end_dist=%.3f", ep, bool(success), elapsed, float(end_distance))
+
+    summary = summarize(results) | {
+        "run_id": run_id,
+        "model_load_time_s": round(load_time, 1),
+        "gpu": torch.cuda.get_device_name(0),
+        "torch": torch.__version__,
+        "python": platform.python_version(),
+        "jepa_wms_commit": _git_commit(jepa_dir),
+        "wm_delay_robustness_commit": _git_commit(REPO_ROOT),
+    }
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    print(json.dumps(summary, indent=2))
+    print(f"CSV: {csv_path}")
+
+
+if __name__ == "__main__":
+    main()
