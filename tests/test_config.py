@@ -1,0 +1,76 @@
+from pathlib import Path
+
+import pytest
+import yaml
+
+from wmdelay.config import (
+    apply_overrides,
+    baseline_overrides,
+    build_run_config,
+    episode_seed,
+    get_by_path,
+    set_by_path,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_set_and_get_by_path_creates_nested_dicts():
+    cfg: dict = {}
+    set_by_path(cfg, "a.b.c", 3)
+    assert cfg == {"a": {"b": {"c": 3}}}
+    assert get_by_path(cfg, "a.b.c") == 3
+    assert get_by_path(cfg, "a.x", default=None) is None
+    with pytest.raises(KeyError):
+        get_by_path(cfg, "a.x")
+
+
+def test_apply_overrides_does_not_mutate_input():
+    cfg = {"planner": {"horizon": 6, "num_samples": 300}}
+    out = apply_overrides(cfg, {"planner.num_samples": 10})
+    assert out["planner"] == {"horizon": 6, "num_samples": 10}
+    assert cfg["planner"]["num_samples"] == 300
+
+
+def test_baseline_overrides_disable_unreleased_heads_and_decoding(tmp_path):
+    ov = baseline_overrides(seed=7, episodes=10, out_dir=tmp_path)
+    assert ov["meta.seed"] == 7
+    assert ov["meta.eval_episodes"] == 10
+    assert ov["planner.decode_each_iteration"] is False
+    assert ov["model_kwargs.pretrain_kwargs.heads_cfg.pretrain_dec_path"] is None
+    assert ov["folder"] == str(tmp_path)
+
+
+def test_episode_seed_matches_upstream_formula():
+    # PlanEvaluator.eval: (local_seed * local_seed + ep * local_seed) % (2**32 - 2)
+    assert episode_seed(1, 0) == 1
+    assert episode_seed(1, 3) == 4
+    assert episode_seed(5, 2) == 35
+    assert 0 <= episode_seed(2**31, 10) < 2**32 - 2
+
+
+def test_build_run_config_merges_into_upstream(tmp_path):
+    upstream_rel = "configs/evals/wall.yaml"
+    upstream = {
+        "meta": {"seed": 1, "eval_episodes": 96},
+        "planner": {"decode_each_iteration": True, "num_samples": 300},
+        "model_kwargs": {"pretrain_kwargs": {"heads_cfg": {"pretrain_dec_path": {"state_head": "/x"}}}},
+    }
+    (tmp_path / "configs/evals").mkdir(parents=True)
+    (tmp_path / upstream_rel).write_text(yaml.safe_dump(upstream))
+    run_cfg = {"upstream_config": upstream_rel, "seed": 3, "episodes": 10, "overrides": {"planner.num_samples": 50}}
+
+    cfg = build_run_config(run_cfg, jepa_wms_dir=tmp_path, out_dir=tmp_path / "out")
+
+    assert cfg["meta"] == {"seed": 3, "eval_episodes": 10, "quick_debug": False}
+    assert cfg["planner"]["num_samples"] == 50
+    assert cfg["planner"]["decode_each_iteration"] is False
+    assert cfg["model_kwargs"]["pretrain_kwargs"]["heads_cfg"]["pretrain_dec_path"] is None
+
+
+def test_shipped_baseline_config_is_well_formed():
+    run_cfg = yaml.safe_load((REPO_ROOT / "configs/wall_dino_wm_baseline.yaml").read_text())
+    assert run_cfg["model_name"] == "dino_wm_wall"
+    assert run_cfg["episodes"] == 10
+    assert isinstance(run_cfg["seed"], int)
+    assert run_cfg["upstream_config"].endswith(".yaml")
