@@ -2,11 +2,16 @@
 
 Inference only: no training. Needs a CUDA GPU (jepa-wms' planning agent assumes one).
 
+The observations given to the planner can be delayed, noisy or dropped (``--obs-*`` options, see
+``src/wmdelay/perturb.py``), and ``--replan-every`` makes the agent replan during the episode. Without these
+options the run is the clean week-1 baseline.
+
 Each episode is seeded on its own, and the CSV is rewritten after every episode, so an interrupted run can be
 continued with ``--resume``: finished episodes are skipped and the summary covers all of them.
 
-Example:
+Examples:
     python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1 --resume
+    python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --episodes 10 --seed 1 --resume
 """
 
 from __future__ import annotations
@@ -28,6 +33,13 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from wmdelay.checkpoint import load_completed, remaining_episodes, run_name  # noqa: E402
 from wmdelay.chunking import patch_planner_cost_function  # noqa: E402
 from wmdelay.config import build_run_config, episode_seed, load_yaml, save_yaml  # noqa: E402
+from wmdelay.perturb import (  # noqa: E402
+    ObservationChannel,
+    ObsPerturbation,
+    PerturbedObservationEnv,
+    patch_set_episode,
+    run_tag,
+)
 from wmdelay.results import EpisodeResult, summarize, write_csv  # noqa: E402
 
 log = logging.getLogger("run_baseline")
@@ -63,6 +75,16 @@ def parse_args() -> argparse.Namespace:
         default=50,
         help="CEM candidates scored per forward pass (same results, less GPU memory); 0 = all at once",
     )
+    g = p.add_argument_group("replanning and observation perturbations (default: the clean baseline)")
+    g.add_argument(
+        "--replan-every",
+        type=int,
+        help="planned actions executed before replanning (planner.num_act_stepped; Wall upstream: 6 = no replanning)",
+    )
+    g.add_argument("--obs-delay", type=int, help="observation delay, in simulator steps (Wall: 5 per planned action)")
+    g.add_argument("--obs-noise-std", type=float, help="Gaussian pixel noise std, on the 0..255 scale")
+    g.add_argument("--obs-proprio-noise-std", type=float, help="Gaussian noise std on the proprio vector")
+    g.add_argument("--obs-drop-prob", type=float, help="probability that a frame is lost (previous one shown again)")
     p.add_argument(
         "--smoke",
         action="store_true",
@@ -113,6 +135,23 @@ def main() -> None:
         run_cfg["seed"] = args.seed
     if args.episodes is not None:
         run_cfg["episodes"] = args.episodes
+    if args.replan_every is not None:
+        run_cfg["replan_every"] = args.replan_every
+    pert_cfg = dict(run_cfg.get("obs_perturbation") or {})
+    for key, value in (
+        ("delay_steps", args.obs_delay),
+        ("pixel_noise_std", args.obs_noise_std),
+        ("proprio_noise_std", args.obs_proprio_noise_std),
+        ("drop_prob", args.obs_drop_prob),
+    ):
+        if value is not None:
+            pert_cfg[key] = value
+    try:
+        perturbation = ObsPerturbation.from_mapping(pert_cfg)
+    except ValueError as e:
+        sys.exit(f"Invalid observation perturbation: {e}")
+    run_cfg["obs_perturbation"] = perturbation.to_dict()
+    tag = run_tag(perturbation, run_cfg.get("replan_every"))
     if args.smoke:
         run_cfg["episodes"] = 1
         run_cfg.setdefault("overrides", {})
@@ -132,15 +171,18 @@ def main() -> None:
         run_id = args.run_name
     elif args.smoke:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        run_id = f"{run_name(run_cfg['model_name'], 'smoke', run_cfg['seed'], total_episodes)}_{stamp}"
+        smoke_tag = "smoke" if tag == "baseline" else f"smoke_{tag}"
+        run_id = f"{run_name(run_cfg['model_name'], smoke_tag, run_cfg['seed'], total_episodes)}_{stamp}"
     else:
-        run_id = run_name(run_cfg["model_name"], "baseline", run_cfg["seed"], total_episodes)
+        run_id = run_name(run_cfg["model_name"], tag, run_cfg["seed"], total_episodes)
     run_dir = Path(args.out).resolve() / run_id
     if (run_dir / "episodes.csv").exists() and not args.resume:
         sys.exit(f"{run_dir} already has results. Add --resume to continue it, or pass a new --run-name.")
+    try:
+        eval_cfg = build_run_config(run_cfg, jepa_dir, out_dir=run_dir)
+    except ValueError as e:
+        sys.exit(f"Invalid run config: {e}")
     run_dir.mkdir(parents=True, exist_ok=True)
-
-    eval_cfg = build_run_config(run_cfg, jepa_dir, out_dir=run_dir)
     try:
         completed = load_completed(run_dir, eval_cfg)
     except ValueError as e:
@@ -182,6 +224,9 @@ def main() -> None:
             "planner_seeding": "per_episode",
             "model_load_time_s": round(load_time, 1),
             "cem_chunk_size": args.cem_chunk_size,
+            "num_act_stepped": int(eval_cfg["planner"]["num_act_stepped"]),
+            "obs_perturbation": perturbation.to_dict(),
+            "obs_frames_dropped": sum(r.obs_frames_dropped for r in results),
             # Peak of the latest session only, when the run was resumed.
             "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
             "gpu": torch.cuda.get_device_name(0),
@@ -223,8 +268,12 @@ def main() -> None:
     make_env(cfg)  # sets max_episode_steps / action dims on cfg, as upstream does
     agent = GC_Agent(cfg, model, dset=None, preprocessor=preprocessor)
     patch_planner_cost_function(agent.planner, args.cem_chunk_size)
-    env = make_env(cfg)
+    # The planner sees the world through this channel; goals and success checks use the true simulator.
+    # With no perturbation the channel passes observations through unchanged.
+    env = PerturbedObservationEnv(make_env(cfg), ObservationChannel(perturbation))
     evaluator = PlanEvaluator(cfg, agent)
+    patch_set_episode(evaluator, env)
+    log.info("Replanning every %d planned action(s); observations: %s", cfg.planner.num_act_stepped, perturbation)
 
     for ep in todo:
         _seed_episode(agent, episode_seed(int(cfg.local_seed), ep))
@@ -249,6 +298,12 @@ def main() -> None:
                 horizon=int(cfg.planner.horizon),
                 num_samples=int(cfg.planner.num_samples),
                 iterations=int(cfg.planner.iterations),
+                obs_delay_steps=perturbation.delay_steps,
+                obs_noise_std=perturbation.pixel_noise_std,
+                obs_proprio_noise_std=perturbation.proprio_noise_std,
+                obs_drop_prob=perturbation.drop_prob,
+                obs_frames_dropped=env.channel.dropped,
+                num_act_stepped=int(cfg.planner.num_act_stepped),
             )
         )
         results.sort(key=lambda r: r.episode)

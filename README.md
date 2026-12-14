@@ -16,7 +16,8 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 | Week | Goal | Status |
 |------|------|--------|
 | 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
-| 2+ | Observation delay and noise wrappers, sweeps, corrections | planned |
+| 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | wrapper done, sweep to run |
+| 3+ | Noise and frame-drop sweeps, corrections, DreamerV3 comparison | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -37,6 +38,39 @@ or Kaggle, select a GPU runtime (T4 is enough), and *Run all*. The notebook:
 If the runtime disconnects, *Run all* again: the episodes already in the run's CSV are skipped and the run
 continues from the first missing one.
 
+## Delayed and noisy observations (week 2)
+
+`src/wmdelay/perturb.py` puts an observation channel between the simulator and the planner. Only what the planner
+sees changes: the goal image is clean, and success is decided on the true simulator state.
+
+| Option | Effect |
+|--------|--------|
+| `--obs-delay K` | at simulator step `t` the planner gets the image and proprio of step `max(t - K, 0)` |
+| `--obs-noise-std S` | Gaussian noise on the pixels (std `S` on the 0..255 scale, rounded and clipped) |
+| `--obs-proprio-noise-std S` | Gaussian noise on the proprio vector (off by default) |
+| `--obs-drop-prob P` | each new frame is lost with probability `P`; the planner sees the previous one again |
+| `--replan-every N` | the agent executes `N` planned actions, then replans from a new observation |
+
+**Replanning is needed to study delay.** The upstream Wall config plans once per episode: 6 planned actions x 5
+simulator steps (frameskip) = the whole 30-step episode. The agent never looks at a second observation, so a delay
+has no effect on it. The week-2 sweep therefore uses `--replan-every 2` (plans of 6, 4 and 2 actions at simulator
+steps 0, 10 and 20) and compares delays of 0, 1, 2 and 4 simulator steps. On Wall the dot moves up to about 1 unit per
+simulator step and an episode succeeds within 4.5 units of the goal, so these delays are of the same order as the
+success radius.
+
+Notes:
+- The delay is in simulator steps, not planner steps (1 planned action = 5 simulator steps on Wall).
+- The channel has its own random generator, seeded from the episode seed: noise and drops are reproducible,
+  `--resume` stays exact, and the planner's random numbers are the same as without perturbation.
+- On Wall, the proprio given to the model is the true simulator state. Pixel noise alone leaves it
+  clean, which is why proprio noise is a separate option.
+- The episode videos written by jepa-wms show what the planner saw (delayed, noisy frames).
+
+Run [`notebooks/week2_delay_sweep.ipynb`](notebooks/week2_delay_sweep.ipynb) (same setup as week 1). Each level
+is its own run folder, for example `dino_wm_wall_replan2_delay4_seed1_ep10`. Estimated cost on a T4: about 24 min
+per episode with replanning every 2 actions, so about 4 h per level of 10 episodes and about 16 h for the 4 delays
+(to be confirmed by the first runs). On Kaggle with 2 GPUs the notebook runs two levels at the same time.
+
 ## Running from a shell
 
 ```bash
@@ -44,6 +78,8 @@ git clone https://github.com/redabens/wm-delay-robustness.git
 bash wm-delay-robustness/scripts/setup_env.sh            # creates ../jepa-wms and ../.venv-jepa
 source jepa_env.sh
 $PY wm-delay-robustness/scripts/run_baseline.py --seed 1 --episodes 10 --resume
+# week 2: replan every 2 actions, observations delayed by 4 simulator steps
+$PY wm-delay-robustness/scripts/run_baseline.py --seed 1 --episodes 10 --resume --replan-every 2 --obs-delay 4
 ```
 
 Pretrained weights are downloaded from the [facebook/jepa-wms](https://huggingface.co/facebook/jepa-wms)
@@ -69,19 +105,20 @@ goal states in the simulator, so no dataset download is needed.
 ## Outputs
 
 Each run writes `<out>/<run_id>/`, where `<out>` is `--out` (default `results/`) and `<run_id>` is
-`<model>_baseline_seed<S>_ep<N>` (or `--run-name`):
+`<model>_<setting>_seed<S>_ep<N>` (or `--run-name`), where `<setting>` is `baseline` for the clean run or names the
+options used, for example `replan2_delay4`:
 
 | File | Content |
 |------|---------|
-| `episodes.csv` | one row per episode: seed, episode seed, success, final distance to goal, time, planner settings, delay/noise level |
-| `summary.json` | success rate, mean and std time per episode, GPU, torch version, commits of both repositories |
+| `episodes.csv` | one row per episode: seed, episode seed, success, final distance to goal, time, planner settings (including `num_act_stepped`), delay / noise / drop levels and frames dropped |
+| `summary.json` | success rate, mean and std time per episode, observation perturbation, GPU, torch version, commits of both repositories |
 | `eval_config.yaml` | the exact merged config used |
 | `episodes/` | per-episode videos and plots written by jepa-wms (not versioned in git) |
 
 `episodes.csv` and `summary.json` are rewritten after every episode (through a temporary file, so a crash never
 leaves a truncated file); `summary.json` has `"complete": false` until all episodes are done. Running the
-same command with `--resume` skips the finished episodes. It refuses to resume if the merged config differs
-from the saved `eval_config.yaml`, and without `--resume` it refuses to touch a run that already has results.
+same command with `--resume` skips the finished episodes. It refuses to resume if the merged config (including
+the replanning rate and the observation perturbation) differs from the saved `eval_config.yaml`, and without `--resume` it refuses to touch a run that already has results.
 
 ## Repository layout
 
@@ -89,8 +126,8 @@ from the saved `eval_config.yaml`, and without `--resume` it refuses to touch a 
 configs/      run configs (point to an upstream jepa-wms eval config + overrides)
 envs/         pinned dependency list for the jepa-wms environment
 notebooks/    Colab / Kaggle entry points
-scripts/      setup_env.sh, run_baseline.py
-src/wmdelay/  config merging and result logging (tested without a GPU)
+scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed)
+src/wmdelay/  config merging, observation perturbations and result logging (tested without a GPU)
 tests/        pytest unit tests
 results/      run outputs (CSV and JSON are versioned, videos are not)
 ```
