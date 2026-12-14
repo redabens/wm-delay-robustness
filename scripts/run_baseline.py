@@ -281,7 +281,10 @@ def main() -> None:
         out = evaluator.eval(cfg, agent, env, task_idx=0, ep=ep)
         torch.cuda.synchronize()
         elapsed = time.time() - start
-        _expert_success, success, reward, _sd, end_distance = out[:5]
+        _expert_success, success, reward, _sd, observed_end_distance = out[:5]
+        # jepa-wms' end_distance (out[4]) compares the goal with the last observation the planner saw, which is
+        # delayed or noisy here. state_dist (out[8]) uses the true simulator state, like the success check.
+        end_distance = out[8]
         results.append(
             EpisodeResult(
                 run_id=run_id,
@@ -292,6 +295,7 @@ def main() -> None:
                 episode_seed=episode_seed(int(cfg.local_seed), ep),
                 success=bool(success),
                 end_distance=float(end_distance),
+                observed_end_distance=float(observed_end_distance),
                 reward=float(reward),
                 episode_time_s=round(elapsed, 3),
                 planner=str(cfg.planner.planner_name),
