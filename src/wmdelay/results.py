@@ -20,7 +20,7 @@ class EpisodeResult:
     episode: int
     episode_seed: int
     success: bool
-    end_distance: float
+    end_distance: float  # true final state vs goal (runs before this fix: last observed proprio vs goal)
     reward: float
     episode_time_s: float
     planner: str
@@ -33,6 +33,8 @@ class EpisodeResult:
     obs_proprio_noise_std: float = 0.0
     obs_drop_prob: float = 0.0
     obs_frames_dropped: int = 0  # frames actually lost in this episode
+    # Last observation seen by the planner vs goal (jepa-wms' end_distance); -1 = not recorded.
+    observed_end_distance: float = -1.0
     # Planner actions executed before replanning; 0 = not recorded (runs before this column, all at 6 on Wall).
     num_act_stepped: int = 0
 
