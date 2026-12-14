@@ -9,6 +9,7 @@ from wmdelay.config import (
     build_run_config,
     episode_seed,
     get_by_path,
+    perturbation_overrides,
     set_by_path,
 )
 
@@ -74,3 +75,43 @@ def test_shipped_baseline_config_is_well_formed():
     assert run_cfg["episodes"] == 10
     assert isinstance(run_cfg["seed"], int)
     assert run_cfg["upstream_config"].endswith(".yaml")
+
+
+def test_perturbation_overrides_are_empty_for_a_clean_run():
+    assert perturbation_overrides({}, horizon=6) == {}
+    assert perturbation_overrides({"obs_perturbation": {"delay_steps": 0}}, horizon=6) == {}
+
+
+def test_perturbation_overrides_set_replanning_and_perturbation():
+    ov = perturbation_overrides({"replan_every": 2, "obs_perturbation": {"delay_steps": 4}}, horizon=6)
+    assert ov["planner.num_act_stepped"] == 2
+    assert ov["obs_perturbation"]["delay_steps"] == 4
+    assert ov["obs_perturbation"]["pixel_noise_std"] == 0.0
+
+
+@pytest.mark.parametrize("replan_every", [0, 7])
+def test_perturbation_overrides_reject_replanning_outside_the_horizon(replan_every):
+    with pytest.raises(ValueError):
+        perturbation_overrides({"replan_every": replan_every}, horizon=6)
+
+
+def test_build_run_config_adds_perturbation(tmp_path):
+    upstream_rel = "wall.yaml"
+    (tmp_path / upstream_rel).write_text(yaml.safe_dump({"planner": {"horizon": 6, "num_act_stepped": 6}}))
+    run_cfg = {
+        "upstream_config": upstream_rel,
+        "seed": 1,
+        "episodes": 2,
+        "replan_every": 2,
+        "obs_perturbation": {"delay_steps": 1, "drop_prob": 0.25},
+    }
+    cfg = build_run_config(run_cfg, jepa_wms_dir=tmp_path, out_dir=tmp_path / "out")
+    assert cfg["planner"]["num_act_stepped"] == 2
+    assert cfg["obs_perturbation"] == {
+        "delay_steps": 1,
+        "pixel_noise_std": 0.0,
+        "proprio_noise_std": 0.0,
+        "drop_prob": 0.25,
+    }
+    clean = build_run_config({**run_cfg, "obs_perturbation": {}}, jepa_wms_dir=tmp_path, out_dir=tmp_path / "out")
+    assert "obs_perturbation" not in clean  # clean runs keep the week-1 config, so old runs still resume
