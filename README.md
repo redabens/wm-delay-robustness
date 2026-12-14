@@ -15,7 +15,7 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 
 | Week | Goal | Status |
 |------|------|--------|
-| 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | code ready, not run yet |
+| 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
 | 2+ | Observation delay and noise wrappers, sweeps, corrections | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
