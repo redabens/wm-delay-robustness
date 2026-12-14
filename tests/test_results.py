@@ -1,5 +1,6 @@
 import math
 from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 
@@ -79,3 +80,10 @@ def test_write_csv_replaces_file_and_leaves_no_temp(tmp_path):
     write_csv([_ep(0, True, 1.0), _ep(1, True, 2.0)], path)
     assert len(read_csv(path)) == 2
     assert [p.name for p in tmp_path.iterdir()] == ["episodes.csv"]
+
+
+def test_committed_week1_baseline_csv_still_reads():
+    path = Path(__file__).resolve().parents[1] / "results/dino_wm_wall_baseline_seed1_ep10/episodes.csv"
+    rows = read_results(path)
+    assert len(rows) == 10 and sum(r.success for r in rows) == 8
+    assert all(r.obs_delay_steps == 0 and r.obs_drop_prob == 0.0 and r.num_act_stepped == 0 for r in rows)

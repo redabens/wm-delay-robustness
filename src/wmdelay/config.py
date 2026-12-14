@@ -9,6 +9,8 @@ from typing import Any
 
 import yaml
 
+from wmdelay.perturb import ObsPerturbation
+
 _MISSING = object()
 
 
@@ -82,9 +84,29 @@ def save_yaml(cfg: Mapping[str, Any], path: str | Path) -> None:
         yaml.safe_dump(dict(cfg), f, sort_keys=False)
 
 
+def perturbation_overrides(run_cfg: Mapping[str, Any], horizon: int | None = None) -> dict[str, Any]:
+    """Overrides for the replanning rate and the observation perturbation of a run config.
+
+    ``replan_every`` sets ``planner.num_act_stepped``: how many planned actions run before the agent replans
+    from a new observation. ``obs_perturbation`` is copied to the eval config (only when it changes something,
+    so clean runs keep the same config as before), which also makes ``--resume`` refuse a changed perturbation.
+    """
+    overrides: dict[str, Any] = {}
+    replan_every = run_cfg.get("replan_every")
+    if replan_every is not None:
+        if int(replan_every) < 1 or (horizon is not None and int(replan_every) > int(horizon)):
+            raise ValueError(f"replan_every must be between 1 and the planner horizon ({horizon}), got {replan_every}")
+        overrides["planner.num_act_stepped"] = int(replan_every)
+    perturbation = ObsPerturbation.from_mapping(run_cfg.get("obs_perturbation"))
+    if not perturbation.is_identity:
+        overrides["obs_perturbation"] = perturbation.to_dict()
+    return overrides
+
+
 def build_run_config(run_cfg: Mapping[str, Any], jepa_wms_dir: str | Path, out_dir: str | Path) -> dict:
     """Merge our run config (``configs/*.yaml``) into the upstream eval config it points to."""
     upstream = load_yaml(Path(jepa_wms_dir) / run_cfg["upstream_config"])
     overrides = baseline_overrides(run_cfg["seed"], run_cfg["episodes"], out_dir)
+    overrides.update(perturbation_overrides(run_cfg, horizon=get_by_path(upstream, "planner.horizon", default=None)))
     overrides.update(run_cfg.get("overrides") or {})
     return apply_overrides(upstream, overrides)

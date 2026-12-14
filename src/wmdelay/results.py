@@ -27,9 +27,14 @@ class EpisodeResult:
     horizon: int
     num_samples: int
     iterations: int
-    # Perturbations studied in later weeks; 0 means the clean baseline.
+    # Observation perturbations (see wmdelay.perturb); 0 means clean observations.
     obs_delay_steps: int = 0
-    obs_noise_std: float = 0.0
+    obs_noise_std: float = 0.0  # pixel noise, 0..255 scale
+    obs_proprio_noise_std: float = 0.0
+    obs_drop_prob: float = 0.0
+    obs_frames_dropped: int = 0  # frames actually lost in this episode
+    # Planner actions executed before replanning; 0 = not recorded (runs before this column, all at 6 on Wall).
+    num_act_stepped: int = 0
 
 
 CSV_FIELDS = [f.name for f in fields(EpisodeResult)]
