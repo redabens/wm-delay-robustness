@@ -87,3 +87,4 @@ def test_committed_week1_baseline_csv_still_reads():
     rows = read_results(path)
     assert len(rows) == 10 and sum(r.success for r in rows) == 8
     assert all(r.obs_delay_steps == 0 and r.obs_drop_prob == 0.0 and r.num_act_stepped == 0 for r in rows)
+    assert all(r.observed_end_distance == -1.0 for r in rows)  # column added later: "not recorded"
