@@ -1,0 +1,274 @@
+# Progress and experiment log
+
+This file records what has been run so far, with the exact code, settings and numbers, and where every output is
+stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
+final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
+
+Last updated: 2026-12-15 (after PR #42; Drive listed at 22:50 UTC). All times are UTC.
+
+## Contents
+
+1. [Timeline](#1-timeline)
+2. [Common setup (for the Method section)](#2-common-setup-for-the-method-section)
+3. [Experiments](#3-experiments)
+4. [Decisions and their reasons](#4-decisions-and-their-reasons)
+5. [Bugs and caveats found along the way](#5-bugs-and-caveats-found-along-the-way)
+6. [Google Drive inventory](#6-google-drive-inventory)
+7. [Planned work](#7-planned-work)
+8. [Limitations to state in the report](#8-limitations-to-state-in-the-report)
+9. [How to update this file](#how-to-update-this-file)
+
+## 1. Timeline
+
+| Date | PR / run | What | Merge commit |
+|------|----------|------|--------------|
+| 2026-12-13 | [#1](https://github.com/redabens/wm-delay-robustness/pull/1) | Week-1 setup: `setup_env.sh` (Python 3.10 venv with uv, jepa-wms pinned at `13cf1d9`), `run_baseline.py`, notebook, tests | `a15d568` |
+| 2026-12-13 | [#33](https://github.com/redabens/wm-delay-robustness/pull/33) | Fix Colab setup (`UV_SYSTEM_PYTHON`) and CUDA OOM: CEM candidates scored in chunks of 50 | `62fcf97` |
+| 2026-12-13 | run W1-a | First clean baseline, 6/10 (superseded, see [W1-a](#w1-a-first-baseline-superseded)) | code `62fcf97` |
+| 2026-12-13 | [#34](https://github.com/redabens/wm-delay-robustness/pull/34) | Results written to Google Drive, `--resume`, per-episode seeding | `2cae45d` |
+| 2026-12-14 | run W1-b, [#35](https://github.com/redabens/wm-delay-robustness/pull/35) | Clean baseline with per-episode seeding: 8/10 (reference) | `e6e1f4a` |
+| 2026-12-14 | [#36](https://github.com/redabens/wm-delay-robustness/pull/36) | Observation channel (delay, pixel noise, proprio noise, frame drops), `--replan-every`, week-2 notebook | `7a5c03e` |
+| 2026-12-14 | run W2-d0 | Delay 0 with replanning every 2 actions: 8/10 | code `7a5c03e` |
+| 2026-12-14/15 | runs W2 old code | Delays 4 and 1 (complete), delay 2 (4 of 10 episodes, then Colab disconnected); wrong `end_distance` | code `7a5c03e` |
+| 2026-12-14 | [#37](https://github.com/redabens/wm-delay-robustness/pull/37) | `end_distance` from the true state; sweep logs written locally and copied to Drive | `2df58c7` |
+| 2026-12-15 | runs W2-d4, W2-d1, W2-d2 | Delays 4, 1, 2 rerun with the fix: 3/10, 8/10, 6/10 | code `2df58c7` |
+| 2026-12-15 | [#38](https://github.com/redabens/wm-delay-robustness/pull/38) | Week-2 results and README table | `05c4fad` |
+| 2026-12-15 | issues [#39](https://github.com/redabens/wm-delay-robustness/issues/39)-[#41](https://github.com/redabens/wm-delay-robustness/issues/41) | DreamerV3 tasks added to week 4 | - |
+| 2026-12-15 | - | Reduced week-3 grid approved (see [section 7](#7-planned-work)) | - |
+| 2026-12-15 | [#42](https://github.com/redabens/wm-delay-robustness/pull/42) | Week-3 code: JEPA-WM config, noise levels, paired bootstrap intervals, `make_figures.py`, `week3_reduced_grid.ipynb`; runs pending | `aeddc5d` |
+
+## 2. Common setup (for the Method section)
+
+Everything below is identical for all runs in [section 3](#3-experiments) unless a row says otherwise.
+
+| Item | Value |
+|------|-------|
+| Model | `dino_wm_wall` from [facebook/jepa-wms](https://huggingface.co/facebook/jepa-wms): frozen DINOv2 ViT-S/14 encoder, 6-layer predictor. Inference only, no training. |
+| Code base | [facebookresearch/jepa-wms](https://github.com/facebookresearch/jepa-wms) at commit `13cf1d9c7e476f53c17714d2e0f1dc239a883ce0`, unmodified (all changes are wrappers or per-instance patches in this repository) |
+| Environment | Wall (2D navigation through a door in a wall). Random start and goal states sampled by the simulator, no dataset. Episode length 30 simulator steps, frameskip 5. Success = true final state within 4.5 units of the goal. |
+| Upstream config | `configs/evals/simu_env_planning/wall/dino-wm/wall_L2_cem_sourcerandstate_H6_nas6_ctxt2_r224_alpha0.1_ep96_decode.yaml` (see `configs/wall_dino_wm_baseline.yaml`) |
+| Planner | CEM, L2 latent objective, horizon 6, 300 samples, 30 iterations, 10 elites |
+| Our overrides | single GPU; seed and number of episodes from the command line; decoder heads and per-iteration decoding disabled (the Wall state head is not released and decoding does not change the actions); CEM candidates scored in chunks of 50 (`--cem-chunk-size`, same costs as one batch) |
+| Seeds | run seed 1; episode `i` uses episode seed `i + 1`; Python, NumPy, torch and the planner's generators are reset to the episode seed before every episode (since PR #34). The observation channel has its own generator, seeded from the episode seed. |
+| Episodes | 10 per setting, the same 10 episode seeds in every setting |
+| Hardware | one NVIDIA Tesla T4 (16 GB) on Google Colab; peak GPU memory 2.67 to 2.71 GiB |
+| Software | Python 3.10.22, torch 2.7.0+cu126 (from `summary.json`) |
+| Metrics | success (true state), final distance to the goal on the true state (`end_distance`, since PR #37), distance seen through the perturbed channel (`observed_end_distance`), time per episode |
+
+Observation channel (`src/wmdelay/perturb.py`, PR #36). Only what the planner sees changes; the goal image is clean
+and success uses the true simulator state.
+
+- Delay `K`: at simulator step `t` the planner receives image and proprio of step `max(t - K, 0)`. Unit = simulator step (1 planned action = 5 simulator steps on Wall). On Wall the dot moves up to about 1 unit per simulator step, so delays of 1 to 4 steps are of the order of the 4.5-unit success radius.
+- Pixel noise: Gaussian, std on the 0..255 scale, rounded and clipped.
+- Proprio noise: Gaussian on the proprio vector (on Wall the proprio is the true state, so pixel noise alone leaves it clean).
+- Frame drops: each new frame is lost with probability `P`; the previous delivered frame is shown again.
+
+Replanning (`--replan-every N`, sets `planner.num_act_stepped`): the agent executes `N` planned actions, then replans
+from a new (possibly delayed) observation. With `N = 2` an episode has 3 plans, of 6, 4 and 2 actions, made at
+simulator steps 0, 10 and 20.
+
+## 3. Experiments
+
+### W1-a: first baseline (superseded)
+
+- Code `62fcf97` (PR #33), clean observations, no replanning (one plan of 6 actions = whole episode), Colab T4, 2026-12-13.
+- **6/10** (failures: episodes 3, 4, 5, 9), 778.8 s ± 7.6 s per episode.
+- Run name `dino_wm_wall_baseline_seed1_20261213T030707Z` (timestamped, before stable names).
+- Superseded because the planner's random generator was global: a resumed or reordered run did not reproduce the same numbers. PR #34 reseeds every episode, which changed the random stream; episodes 3 and 9 changed outcome. Kept only as evidence of seed sensitivity.
+- Stored: not in git; CSV and summary in the local clone on the author's PC and in the project files. Not on Drive (it predates PR #34). Its videos were lost with the Colab runtime.
+
+### W1-b: clean baseline (reference)
+
+- Code `2cae45d` (PR #34), clean observations, no replanning, Colab T4, 2026-12-14 (about 00:10 to 02:15 UTC).
+- Command: `run_baseline.py --seed 1 --episodes 10 --run-name dino_wm_wall_baseline_seed1_ep10 --resume` (notebook `week1_baseline.ipynb`).
+- **8/10** (failures: episodes 4 and 5), 706.5 s ± 8.6 s per episode (about 12 min), median final distance 1.28, mean 8.84.
+- Git: [`results/dino_wm_wall_baseline_seed1_ep10/`](../results/dino_wm_wall_baseline_seed1_ep10/summary.json) (PR #35).
+- Wrapper check (2026-12-15, code `2df58c7`, notebook section 5): episode 0 rerun through the observation channel with no perturbation gave success and final distance 0.5587, the same as here. Output written to the runtime disk only (`results_check/`), not kept.
+
+### W2: delay sweep, replanning every 2 actions
+
+All rows: seed 1, 10 episodes, `--replan-every 2`, no noise, no drops, notebook `week2_delay_sweep.ipynb`, Colab T4,
+about 1349 s (22.5 min) per episode.
+
+| ID | Delay (sim. steps) | Code | Success | Failed episodes | Median final dist. | Mean final dist. | Run folder |
+|----|--------------------|------|---------|-----------------|--------------------|------------------|------------|
+| W1-b | 0, no replanning | `2cae45d` | 8/10 | 4, 5 | 1.28 | 8.84 | `dino_wm_wall_baseline_seed1_ep10` |
+| W2-d0 | 0 | `7a5c03e` | 8/10 | 4, 5 | 0.62 | 9.69 | `dino_wm_wall_replan2_seed1_ep10` |
+| W2-d1 | 1 | `2df58c7` | 8/10 | 4, 5 | 2.33 | 11.33 | `dino_wm_wall_replan2_delay1_seed1_ep10` |
+| W2-d2 | 2 | `2df58c7` | 6/10 | 0, 3, 4, 5 | 4.05 | 14.13 | `dino_wm_wall_replan2_delay2_seed1_ep10` |
+| W2-d4 | 4 | `2df58c7` | 3/10 | 0, 1, 2, 3, 4, 6, 9 | 5.13 | 12.41 | `dino_wm_wall_replan2_delay4_seed1_ep10` |
+
+Run dates: W2-d0 2026-12-14; on 2026-12-15, W2-d4 about 10:41 to 14:26 UTC, W2-d1 14:26 to 18:11 UTC, W2-d2 18:12 to 21:57 UTC (from the Drive file times).
+All `summary.json` files are `"complete": true` with `"resumed_episodes": 0`. Git copies (PR #38) are byte-identical
+to the Drive copies (SHA-256 compared in PR #38).
+
+Findings to report:
+
+- Replanning without delay keeps 8/10 with the same two failures and halves the median final distance (1.28 to 0.62).
+- The median final distance grows monotonically with delay: 0.62, 2.33, 4.05, 5.13. At delay 4 the median episode ends just outside the 4.5 success radius; three failures (episodes 1, 2, 6) end between 5.07 and 5.13.
+- Success is flat up to delay 1 and drops at 2 and 4 (8, 8, 6, 3 out of 10).
+- Episodes 4 and 5 fail in every setting, 39 to 51 units from the goal: they are hard start/goal pairs, not a delay effect.
+- Means are dominated by episodes 4 and 5; report the median (and later bootstrap intervals, issue #16).
+- `observed_end_distance` (distance seen through the delayed channel) differs from the true one by up to about 15 units at delay 4 (episode 5: true 3.11, observed 17.88), which shows how stale the planner's last view is.
+
+Bootstrap intervals (PR #42, [`results/week3_summary.csv`](../results/week3_summary.csv), percentile bootstrap over
+episodes, 10,000 resamples, 95%, generator seed 0; differences use a paired bootstrap with the same episode indices
+in both runs):
+
+| Delay | Success [95% CI] | Δ success vs. delay 0 [95% CI] | Median final distance [95% CI] |
+|-------|------------------|--------------------------------|--------------------------------|
+| 0 | 0.8 [0.5, 1.0] | reference | 0.62 [0.29, 22.66] |
+| 1 | 0.8 [0.5, 1.0] | +0.0 [+0.0, +0.0] | 2.33 [1.44, 25.19] |
+| 2 | 0.6 [0.3, 0.9] | -0.2 [-0.5, +0.0] | 4.05 [2.06, 27.11] |
+| 4 | 0.3 [0.0, 0.6] | -0.5 [-0.9, -0.1] | 5.13 [3.82, 20.32] |
+
+Only delay 4 is separated from delay 0 by the paired interval. The figure is
+[`figures/success_vs_delay.png`](../figures/success_vs_delay.png) (`scripts/make_figures.py`).
+
+## 4. Decisions and their reasons
+
+| Decision | Reason | Where decided |
+|----------|--------|---------------|
+| JEPA-WM (not V-JEPA 2) as the second self-supervised model | Released with the same jepa-wms code and Wall setup as DINO-WM, so it runs through the same runner and wrapper | project chat, 2026-12-13 |
+| Reseed every episode (option A), rerun the baseline | Makes `--resume` exact after Colab disconnects; costs one 2 h rerun and makes the 6/10 run incomparable | PR #34 |
+| Score CEM candidates in chunks of 50 | The 300-candidate batch ran out of memory on a 16 GB T4; costs are independent per candidate, so results are unchanged | PR #33 |
+| Drop Metaworld, D4RL and mujoco-py from the dependency list | Their git sources no longer resolve; Wall does not use them | PR #1 |
+| Replan every 2 actions for the delay study | The upstream Wall config plans once per episode (6 actions x 5 steps = 30 steps), so the agent never sees a second observation and a delay would have no effect. Every 2 actions gives 3 plans per episode at about 16 h for 4 delays, versus about 28 h for replanning every action | thread "Ajouter le wrapper de délai et bruit", 2026-12-14 |
+| Delay unit = simulator step, levels 0, 1, 2, 4 | Same order as the success radius (dot moves up to about 1 unit per step, radius 4.5) | PR #36 |
+| Delay 0 with replanning (not the open-loop baseline) is the reference for the sweep | Isolates the effect of delay from the effect of replanning | PR #36 |
+| Rerun delays 1, 2, 4 after the `end_distance` fix (about 11 h) | With 10 episodes the final distance shows the degradation better than success alone, so it must be correct | thread, 2026-12-15 |
+| Reduced week-3 grid (see section 7) | The full grid (2 models x 5 delays x 4 noise levels x 3 seeds = 120 settings) would take about 440 GPU h | thread "Lancer la grille réduite de la semaine 3", 2026-12-15 |
+| DreamerV3 added as a week-4 comparison, with a fallback | Compares a pixel-reconstruction model with an RL policy against latent planning; if training does not fit a free GPU, it becomes a stated limitation | issues #39-#41 |
+
+## 5. Bugs and caveats found along the way
+
+- **Colab setup** (PR #33): Colab sets `UV_SYSTEM_PYTHON=true`, so `uv pip install` targeted the system Python; fixed by unsetting it and passing the venv's Python.
+- **CUDA OOM** (PR #33): fixed by chunked CEM scoring (see above).
+- **Wrong `end_distance` under perturbation** (PR #37): jepa-wms computes it from the last observation the planner *saw*. With a delay this is the stale view, which gave rows like `success=True, end_distance=17.9`. Success was always computed on the true state, so success rates were never affected. Since PR #37, `end_distance` is the true-state distance and the old value is `observed_end_distance`. W2-d0 ran before the fix, but with clean observations both values are equal (its CSV has no `observed_end_distance` column).
+- **Frozen log on Drive** (PR #37): during the old-code delay-4 run, the log file kept open for hours on the Drive mount stopped receiving writes and the process exited with code 120. The CSV and summary were complete (they are reopened after every episode). Since PR #37 logs are written on the runtime disk and copied to Drive every minute.
+- **Colab disconnects**: the old-code delay-2 run stopped after 4 of 10 episodes (2 successes) when the runtime disconnected overnight (last write 2026-12-15 01:54 UTC). Resume would have made this cheap; the rerun started from scratch anyway because the code had changed.
+- **Seed sensitivity**: the same 10 episode seeds gave 6/10 before and 8/10 after the seeding change (episodes 3 and 9 flipped). Differences of one or two episodes out of 10 are within noise.
+
+## 6. Google Drive inventory
+
+The notebooks mount Google Drive on Colab and write every run to `MyDrive/wm-delay-robustness/results/` (in the
+Google account used for the Colab runs). Nothing else is stored in `MyDrive/wm-delay-robustness/`.
+
+Status: **listed in the Drive web interface on 2026-12-15 at 22:50 UTC** (folder and file names, sizes, modification
+times). File contents were not re-downloaded, except that the old delay-2 `summary.json` was read. Modification
+times below are converted to UTC.
+
+```
+MyDrive/wm-delay-robustness/results/
+├── dino_wm_wall_baseline_seed1_ep10/                 W1-b
+├── dino_wm_wall_replan2_seed1_ep10/                  W2-d0
+├── dino_wm_wall_replan2_delay1_seed1_ep10/           W2-d1
+├── dino_wm_wall_replan2_delay2_seed1_ep10/           W2-d2
+├── dino_wm_wall_replan2_delay4_seed1_ep10/           W2-d4
+├── dino_wm_wall_replan2_delay1_seed1_ep10_oldcode/   old code, wrong distances
+├── dino_wm_wall_replan2_delay2_seed1_ep10_oldcode/   old code, incomplete
+├── dino_wm_wall_replan2_delay4_seed1_ep10_oldcode/   old code, wrong distances
+└── logs/
+```
+
+### Run folders
+
+Every run folder contains `episodes.csv`, `summary.json`, `eval_config.yaml` (exact merged config, used by
+`--resume`) and `episodes/`. In the baseline folder, `episodes/` holds
+`wall-base/ep_0` ... `ep_9`, each with `visualisation/video_agent_goal_<succ|fail>.{gif,mp4,pdf}` (the planner's view
+and the plan, about 80 KB per episode) and an empty `distances/` folder. Only `episodes.csv` and `summary.json` are in
+git; `eval_config.yaml` and `episodes/` exist only on Drive.
+
+| Drive folder | Run | Code commit | Last write (UTC) | Episodes | In git | Notes |
+|--------------|-----|-------------|------------------|----------|--------|-------|
+| `dino_wm_wall_baseline_seed1_ep10/` | W1-b | `2cae45d` | 2026-12-14 | 10 (8/10) | yes (PR #35) | 10 episode videos |
+| `dino_wm_wall_replan2_seed1_ep10/` | W2-d0 | `7a5c03e` | 2026-12-14 | 10 (8/10) | yes (PR #38) | `eval_config.yaml` rewritten 2026-12-15 10:40 when the rerun skipped this complete level (config unchanged, otherwise `--resume` refuses) |
+| `dino_wm_wall_replan2_delay1_seed1_ep10/` | W2-d1 | `2df58c7` | 2026-12-15 18:11 | 10 (8/10) | yes (PR #38) | |
+| `dino_wm_wall_replan2_delay2_seed1_ep10/` | W2-d2 | `2df58c7` | 2026-12-15 21:57 | 10 (6/10) | yes (PR #38) | |
+| `dino_wm_wall_replan2_delay4_seed1_ep10/` | W2-d4 | `2df58c7` | 2026-12-15 14:26 | 10 (3/10) | yes (PR #38) | |
+| `dino_wm_wall_replan2_delay1_seed1_ep10_oldcode/` | old delay 1 | `7a5c03e` | 2026-12-15 00:22 | 10 (8/10) | no | `end_distance` is the observed (delayed) one; success valid |
+| `dino_wm_wall_replan2_delay2_seed1_ep10_oldcode/` | old delay 2 | `7a5c03e` | 2026-12-15 01:54 | 4 of 10 (2/4) | no | `"complete": false`, stopped by a Colab disconnect |
+| `dino_wm_wall_replan2_delay4_seed1_ep10_oldcode/` | old delay 4 | `7a5c03e` | 2026-12-14 | 10 (3/10) | no | `end_distance` is the observed one; same successful episodes (5, 7, 8) as the rerun |
+
+The `_oldcode` folders were renamed (not deleted) on 2026-12-15 at about 10:39 UTC, before the reruns.
+
+Integrity: PR #38 compared the 8 week-2 CSV/JSON files with the Drive copies (SHA-256). The baseline files in git
+have the same SHA-256 as the copies downloaded at the end of the run. Note that the Drive web interface shows every
+`summary.json` one byte smaller than the git copy (for example 670 vs 671 bytes for the baseline); this is probably a
+final newline or a display rounding, and was not investigated further.
+
+### Logs
+
+`MyDrive/wm-delay-robustness/results/logs/`:
+
+| File | Size | Last write (UTC) | Content |
+|------|------|------------------|---------|
+| `replan2_delay0_seed1_ep10.log` | 11 KB | 2026-12-15 10:41 | probably the short log of the 2026-12-15 session, where the complete delay-0 level was skipped; the original 2026-12-14 delay-0 log was likely overwritten *(content not checked)* |
+| `replan2_delay1_seed1_ep10.log` | 18 KB | 2026-12-15 18:12 | W2-d1 |
+| `replan2_delay2_seed1_ep10.log` | 18 KB | 2026-12-15 21:57 | W2-d2 |
+| `replan2_delay4_seed1_ep10.log` | 18 KB | 2026-12-15 14:26 | W2-d4 |
+| `replan2_delay1_seed1_ep10_oldcode.log` | 18 KB | renamed 2026-12-15 10:39 | old delay 1 |
+| `replan2_delay2_seed1_ep10_oldcode.log` | 10 KB | renamed 2026-12-15 10:39 | old delay 2 (4 episodes) |
+| `replan2_delay4_seed1_ep10_oldcode.log` | 5 KB | renamed 2026-12-15 10:39 | old delay 4; frozen after model loading (see section 5) |
+
+There are no logs for the week-1 runs (the week-1 notebook prints to the cell output).
+
+### Not on Drive
+
+| Item | Where it is |
+|------|-------------|
+| Model weights (DINO-WM, DINOv2) | downloaded from Hugging Face and TorchHub into the Colab runtime at each session; never saved to Drive. There are no trained checkpoints: all work so far is inference. "Checkpoint" in this repository means the per-episode CSV used by `--resume`. |
+| Smoke tests | `results_smoke/` on the runtime disk, discarded |
+| Wrapper check (episode 0) | `results_check/` on the runtime disk, discarded; result recorded in W1-b above |
+| W1-a (6/10) | local clone on the author's PC and the project files (it predates Drive saving) |
+| Live sweep logs | `sweep_logs/` on the runtime disk, copied to Drive `logs/` every minute |
+
+## 7. Planned work
+
+### Week 3: reduced grid (approved 2026-12-15, code in PR #42)
+
+Delay and noise are tested separately instead of crossed, with one seed (seed 1), 10 episodes and replanning every
+2 actions, as in week 2:
+
+| Model | Delay | Pixel noise σ (0..255) | Settings | Status |
+|-------|-------|------------------------|----------|--------|
+| DINO-WM | 0, 1, 2, 4 | 0 | 4 | done (W2) |
+| JEPA-WM | 0, 1, 2, 4 | 0 | 4 | code ready, not run |
+| DINO-WM | 0 | 25, 75 | 2 | code ready, not run |
+| JEPA-WM | 0 | 25, 75 | 2 | code ready, not run |
+
+- JEPA-WM = `jepa_wm_wall` ([`configs/wall_jepa_wm.yaml`](../configs/wall_jepa_wm.yaml)): same DINOv2 ViT-S/14 encoder, AdaLN predictor trained with 2-step rollouts, same planner config as DINO-WM.
+- σ = 25 and 75 on the 0..255 scale (about 0.1 and 0.3 on 0..1, close to ImageNet-C Gaussian-noise severities 2 and 4-5).
+- Notebook: [`notebooks/week3_reduced_grid.ipynb`](../notebooks/week3_reduced_grid.ipynb) (JEPA-WM smoke test, then the 8 runs in pairs on 2 GPUs, then table and figures). Its outputs will go to the same Drive folder; add them to sections 3 and 6 when they exist.
+
+8 new settings x 10 episodes, about 30 GPU h (versus about 440 GPU h for the full grid of issue #15). Lost: the
+combined delay + noise effect, delay 8, and seed-to-seed variance. Bootstrap intervals over episodes (issue #16)
+remain possible.
+
+### Week 4: DreamerV3 comparison
+
+- [#39](https://github.com/redabens/wm-delay-robustness/issues/39) Train DreamerV3 on Wall on a free GPU (checkpoint, config, seed, training curve; 10 clean episodes in the same format).
+- [#40](https://github.com/redabens/wm-delay-robustness/issues/40) Delay sweep k = 0, 1, 2, 4 with the same observation wrapper, same episodes and seeds.
+- [#41](https://github.com/redabens/wm-delay-robustness/issues/41) Figure and table, success rate vs delay, DINO-WM vs DreamerV3.
+- Fallback: if training does not fit a free GPU, the three issues move to Bonus and the missing comparison is stated as a limitation.
+
+## 8. Limitations to state in the report
+
+- One seed and 10 episodes per setting: a difference of one or two successes is within noise (the seeding change alone moved the baseline from 6/10 to 8/10).
+- Two episodes (4 and 5) fail in every setting and dominate the mean distance.
+- One environment (Wall) so far, which is 2D and has a low-dimensional state.
+- Replanning every 2 actions, not every action: the agent sees only 3 observations per episode, so the delay effect is probably underestimated compared with closed-loop control.
+- Inference only, with released weights; no retraining under delay.
+- The reduced week-3 grid does not measure delay and noise together.
+- On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
+- With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
+
+## How to update this file
+
+After each run or merged PR:
+
+1. Add a line to the [timeline](#1-timeline) (date, PR or run ID, merge commit).
+2. Add the run to [section 3](#3-experiments) with: code commit (`wm_delay_robustness_commit` in `summary.json`), command or notebook cell, seed, episodes, success, failed episodes, median and mean final distance, time per episode.
+3. Add its Drive folder to [section 6](#6-google-drive-inventory), and say whether the git copy was compared with Drive.
+4. Record any decision (with its reason) in [section 4](#4-decisions-and-their-reasons) and any bug in [section 5](#5-bugs-and-caveats-found-along-the-way).
+5. Update "Last updated" at the top.
