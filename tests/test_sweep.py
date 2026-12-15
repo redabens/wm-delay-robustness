@@ -1,0 +1,55 @@
+from pathlib import Path
+
+import pytest
+
+from wmdelay.sweep import load_run, markdown_table, select_runs, summary_rows, write_summary_csv
+
+
+def _load_all(root: Path):
+    return [r for d in sorted(root.iterdir()) if (r := load_run(d)) is not None]
+
+
+def test_load_and_select_runs(tmp_path, write_run):
+    ok = [True] * 8 + [False] * 2
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, ok)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    write_run(tmp_path, "dino_wm_wall", 0, 25.0, ok)
+    write_run(tmp_path, "dino_wm_wall", 2, 25.0, ok)  # combined delay + noise: skipped
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, ok, replan=6)  # open-loop baseline: skipped
+    write_run(tmp_path, "jepa_wm_wall", 1, 0.0, ok, complete=False)  # unfinished: skipped
+    (tmp_path / "empty").mkdir()
+    runs = select_runs(_load_all(tmp_path), replan_every=2, seed=1, episodes=10)
+    assert sorted(runs) == [("dino_wm_wall", 0, 0.0), ("dino_wm_wall", 0, 25.0), ("dino_wm_wall", 4, 0.0)]
+
+
+def test_summary_rows_pair_each_run_with_its_clean_reference(tmp_path, write_run):
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 8 + [False] * 2)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    write_run(tmp_path, "jepa_wm_wall", 2, 0.0, [True] * 5 + [False] * 5)  # no JEPA reference yet
+    rows = summary_rows(select_runs(_load_all(tmp_path)), n_resamples=500)
+    by_key = {(r["model"], r["delay_steps"]): r for r in rows}
+    ref, d4, jepa = by_key[("dino_wm_wall", 0)], by_key[("dino_wm_wall", 4)], by_key[("jepa_wm_wall", 2)]
+    assert "success_rate_diff" not in ref and "success_rate_diff" not in jepa
+    assert d4["successes"] == 3
+    assert d4["success_rate_diff"] == pytest.approx(-0.5)
+    assert d4["success_rate_diff_ci_high"] <= 0.0
+    assert d4["median_end_distance"] > ref["median_end_distance"]
+    csv_path = write_summary_csv(rows, tmp_path / "out" / "summary.csv")
+    assert csv_path.read_text().splitlines()[0].startswith("model,delay_steps,pixel_noise_std")
+    table = markdown_table(rows)
+    assert "| DINO-WM | 4 | 0 | 3/10" in table and "reference" in table and "JEPA-WM" in table
+
+
+def test_runs_on_different_episodes_are_not_paired(tmp_path, write_run):
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 10)
+    write_run(tmp_path, "dino_wm_wall", 1, 0.0, [True] * 10, seed_offset=100)
+    with pytest.raises(ValueError, match="same episodes"):
+        summary_rows(select_runs(_load_all(tmp_path)), n_resamples=100)
+
+
+def test_duplicate_runs_are_an_error(tmp_path, write_run):
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 10)
+    dup = write_run(tmp_path / "copy", "dino_wm_wall", 0, 0.0, [True] * 10)
+    runs = _load_all(tmp_path) + [load_run(dup)]
+    with pytest.raises(ValueError, match="two runs"):
+        select_runs(runs)
