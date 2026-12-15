@@ -124,8 +124,20 @@ only cover the variation across episodes.
   under pixel noise. Pixel noise alone may therefore hurt less than it would with image-only planning.
 
 Run [`notebooks/week3_reduced_grid.ipynb`](notebooks/week3_reduced_grid.ipynb) (same setup as week 1). It runs a
-JEPA-WM smoke test first, then the 8 runs in pairs on 2 GPUs (JEPA-WM delay 0 and 4 first, then σ = 75), and ends
-with the table, the figures and a zip of the CSV and JSON files.
+smoke test first, then its runs (two at a time on 2 GPUs), and ends with the table, the figures and a zip of the CSV
+and JSON files. The runs can be shared between two machines with `RUN_SET`:
+
+| `RUN_SET` | Runs | Where |
+|-----------|------|-------|
+| `"dino_noise"` (default on Kaggle) | DINO-WM σ = 75, σ = 25 | Kaggle, 2 x T4: the same GPU type as DINO-WM's week-2 reference |
+| `"jepa"` (default on Colab) | the 6 JEPA-WM runs, its reference included | Colab Pro, one GPU type for all of them (T4, L4 or A100) |
+| `"all"` | the 8 runs | one machine |
+
+The rule is that **a run and its reference use the same GPU type**: CEM planning is sensitive to small numerical
+differences between GPUs, so a difference measured across GPU types would mix the GPU with the delay or noise.
+`summary.json` records the GPU, and `scripts/make_figures.py` prints a warning (and sets
+`gpu_differs_from_reference` in the CSV) when a run and its reference differ. On a large GPU the notebook scores more
+CEM candidates per pass (`--cem-chunk-size`: 150 from 20 GB, all 300 from 39 GB), which gives the same costs faster.
 
 ### Confidence intervals
 
