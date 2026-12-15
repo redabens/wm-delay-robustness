@@ -1,0 +1,30 @@
+{
+  "episodes": 10,
+  "successes": 6,
+  "success_rate": 0.6,
+  "episode_time_s_mean": 1348.7893,
+  "episode_time_s_std": 0.19212383159482027,
+  "end_distance_mean": 14.131025743799436,
+  "end_distance_std": 19.654525918066376,
+  "run_id": "dino_wm_wall_replan2_delay2_seed1_ep10",
+  "complete": true,
+  "episodes_planned": 10,
+  "resumed_episodes": 0,
+  "planner_seeding": "per_episode",
+  "model_load_time_s": 3.6,
+  "cem_chunk_size": 50,
+  "num_act_stepped": 2,
+  "obs_perturbation": {
+    "delay_steps": 2,
+    "pixel_noise_std": 0.0,
+    "proprio_noise_std": 0.0,
+    "drop_prob": 0.0
+  },
+  "obs_frames_dropped": 0,
+  "peak_gpu_memory_gib": 2.67,
+  "gpu": "Tesla T4",
+  "torch": "2.7.0+cu126",
+  "python": "3.10.22",
+  "jepa_wms_commit": "13cf1d9c7e476f53c17714d2e0f1dc239a883ce0",
+  "wm_delay_robustness_commit": "2df58c7f8b6e9c91dd22bd8122abcfb915f3b7a8"
+}

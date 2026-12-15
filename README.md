@@ -16,7 +16,7 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 | Week | Goal | Status |
 |------|------|--------|
 | 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
-| 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | wrapper done, sweep to run |
+| 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
 | 3+ | Noise and frame-drop sweeps, corrections, DreamerV3 comparison | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
@@ -67,9 +67,34 @@ Notes:
 - The episode videos written by jepa-wms show what the planner saw (delayed, noisy frames).
 
 Run [`notebooks/week2_delay_sweep.ipynb`](notebooks/week2_delay_sweep.ipynb) (same setup as week 1). Each level
-is its own run folder, for example `dino_wm_wall_replan2_delay4_seed1_ep10`. Estimated cost on a T4: about 24 min
-per episode with replanning every 2 actions, so about 4 h per level of 10 episodes and about 16 h for the 4 delays
-(to be confirmed by the first runs). On Kaggle with 2 GPUs the notebook runs two levels at the same time.
+is its own run folder, for example `dino_wm_wall_replan2_delay4_seed1_ep10`. Measured cost on a T4: about 22.5 min
+per episode with replanning every 2 actions, so about 3 h 45 per level of 10 episodes and about 15 h for the 4 delays. On Kaggle with 2 GPUs the notebook runs two levels at the same time.
+
+### Week-2 results
+
+DINO-WM on Wall, seed 1, the same 10 episodes for every row, CEM planner (horizon 6, 300 samples, 30 iterations).
+The final distance is measured on the true simulator state; an episode succeeds below 4.5.
+
+| Run | Replan every | Delay (sim. steps) | Success | Median final distance | Mean final distance |
+|-----|--------------|--------------------|---------|-----------------------|---------------------|
+| [week-1 baseline](results/dino_wm_wall_baseline_seed1_ep10/summary.json) | 6 (open loop) | 0 | 8/10 | 1.28 | 8.84 |
+| [replan2](results/dino_wm_wall_replan2_seed1_ep10/summary.json) | 2 | 0 | 8/10 | 0.62 | 9.69 |
+| [replan2_delay1](results/dino_wm_wall_replan2_delay1_seed1_ep10/summary.json) | 2 | 1 | 8/10 | 2.33 | 11.33 |
+| [replan2_delay2](results/dino_wm_wall_replan2_delay2_seed1_ep10/summary.json) | 2 | 2 | 6/10 | 4.05 | 14.13 |
+| [replan2_delay4](results/dino_wm_wall_replan2_delay4_seed1_ep10/summary.json) | 2 | 4 | 3/10 | 5.13 | 12.41 |
+
+Observations (one seed, 10 episodes: differences of one or two episodes are within noise):
+- Without delay, replanning keeps 8/10 with the same two failures as week 1 (episodes 4 and 5), and halves the
+  median final distance. A delay of 1 step still gives 8/10 with the same failures.
+- The median final distance grows with the delay: 0.62, 2.33, 4.05, 5.13. With a delay of 4 steps the median
+  episode ends just outside the success radius, and three failures end between 5.0 and 5.2.
+- Episodes 4 and 5 fail in every setting, far from the goal (about 40 to 50): delay does not explain them.
+- The mean final distance is dominated by these two episodes; the median is the better summary here.
+
+The delay-0 run used the week-2 wrapper code before the final-distance fix (commit `7a5c03e`): with clean
+observations the recorded distance is already the true one, and its CSV has no `observed_end_distance` column.
+The other runs record both the true final distance and the one seen through the delayed channel
+(`observed_end_distance`).
 
 ## Running from a shell
 
