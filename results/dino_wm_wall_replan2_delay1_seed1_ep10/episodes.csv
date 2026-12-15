@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,0,1,True,2.329285312235696,0.0,1351.576,cem,6,300,30,1,0.0,0.0,0.0,0,3.977496862411499,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,1,2,True,1.21389369622977,0.0,1349.621,cem,6,300,30,1,0.0,0.0,0.0,0,2.1122071743011475,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,2,3,True,1.0665559716291648,0.0,1348.94,cem,6,300,30,1,0.0,0.0,0.0,0,0.3644151985645294,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,3,4,True,2.335306942017811,0.0,1348.298,cem,6,300,30,1,0.0,0.0,0.0,0,2.5450985431671143,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,4,5,False,49.59533808212202,0.0,1348.807,cem,6,300,30,1,0.0,0.0,0.0,0,46.600074768066406,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,5,6,False,47.959689896001024,0.0,1348.975,cem,6,300,30,1,0.0,0.0,0.0,0,45.613075256347656,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,6,7,True,3.4632881925262007,0.0,1348.92,cem,6,300,30,1,0.0,0.0,0.0,0,4.635591983795166,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,7,8,True,1.4437405448267104,0.0,1348.886,cem,6,300,30,1,0.0,0.0,0.0,0,3.418456554412842,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,8,9,True,2.4203214168427967,0.0,1348.531,cem,6,300,30,1,0.0,0.0,0.0,0,1.5036240816116333,2
+dino_wm_wall_replan2_delay1_seed1_ep10,dino_wm_wall,wall,1,9,10,True,1.4350689449076772,0.0,1349.031,cem,6,300,30,1,0.0,0.0,0.0,0,1.5377261638641357,2
