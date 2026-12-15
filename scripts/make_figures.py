@@ -26,6 +26,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from wmdelay.bootstrap import LEVEL, N_RESAMPLES, SEED  # noqa: E402
 from wmdelay.sweep import (  # noqa: E402
     MODEL_LABELS,
+    gpu_warnings,
     load_run,
     markdown_table,
     select_runs,
@@ -154,6 +155,8 @@ def main() -> None:
     rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
     csv_path = write_summary_csv(rows, args.csv or results / "week3_summary.csv")
     print(f"table: {csv_path}")
+    for warning in gpu_warnings(rows):
+        print(f"WARNING: {warning}")
     figures = Path(args.figures)
     delay_rows = [r for r in rows if r["pixel_noise_std"] == 0]
     noise_rows = [r for r in rows if r["delay_steps"] == 0]

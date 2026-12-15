@@ -15,6 +15,7 @@ def _write_run(
     replan: int = 2,
     complete: bool = True,
     seed_offset: int = 1,
+    gpu: str = "Tesla T4",
 ) -> Path:
     run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}_seed1_ep{len(successes)}"
     run_dir = root / run_id
@@ -45,6 +46,7 @@ def _write_run(
         "run_id": run_id,
         "complete": complete,
         "num_act_stepped": replan,
+        "gpu": gpu,
         "obs_perturbation": {
             "delay_steps": delay,
             "pixel_noise_std": noise,
