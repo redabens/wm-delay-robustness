@@ -17,7 +17,8 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 |------|------|--------|
 | 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
 | 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
-| 3+ | Noise and frame-drop sweeps, corrections, DreamerV3 comparison | planned |
+| 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | code ready, runs pending, see [week 3](#week-3-reduced-grid) |
+| 4+ | Latent drift, corrections, DreamerV3 comparison | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -96,6 +97,74 @@ observations the recorded distance is already the true one, and its CSV has no `
 The other runs record both the true final distance and the one seen through the delayed channel
 (`observed_end_distance`).
 
+## Week 3: reduced grid
+
+The planned week-3 grid crossed everything: 2 models x 5 delays x 4 noise levels x 3 seeds = 120 runs of 10
+episodes, about 440 GPU hours at 22 min per episode. That does not fit in a week on free GPUs, so delay and noise
+are tested **separately**, with **one seed** (seed 1, the same 10 episodes everywhere) and replanning every 2
+actions as in week 2:
+
+| Runs | Model | Delay (sim. steps) | Pixel noise σ (0..255) |
+|------|-------|--------------------|------------------------|
+| done in week 2 | DINO-WM | 0, 1, 2, 4 | 0 |
+| 4 | JEPA-WM | 0, 1, 2, 4 | 0 |
+| 2 | DINO-WM | 0 | 25, 75 |
+| 2 | JEPA-WM | 0 | 25, 75 |
+
+8 new runs, about 30 GPU hours (15 h on Kaggle's 2 x T4). The reference of each model is its delay-0, no-noise run.
+What this gives up: the combined effect of delay and noise, and the variance across seeds; the intervals below
+only cover the variation across episodes.
+
+- **JEPA-WM** (`configs/wall_jepa_wm.yaml`) is the `jepa_wm_wall` checkpoint released with JEPA-WMs: the same
+  DINOv2 ViT-S/14 encoder as DINO-WM, an AdaLN predictor trained with 2-step rollouts, and the same planner config
+  (CEM, horizon 6, 300 samples, 30 iterations, L2 objective with proprio weight 0.1).
+- **Noise levels**: σ = 25 and σ = 75 on the 0..255 scale, about 0.1 and 0.3 on a 0..1 scale (close to ImageNet-C
+  Gaussian-noise severities 2 and 4-5), added to the 224 x 224 image the planner sees.
+- **Limitation**: on Wall the planner also gets the proprio, which is the exact dot position, and it stays clean
+  under pixel noise. Pixel noise alone may therefore hurt less than it would with image-only planning.
+
+Run [`notebooks/week3_reduced_grid.ipynb`](notebooks/week3_reduced_grid.ipynb) (same setup as week 1). It runs a
+JEPA-WM smoke test first, then the 8 runs in pairs on 2 GPUs (JEPA-WM delay 0 and 4 first, then σ = 75), and ends
+with the table, the figures and a zip of the CSV and JSON files.
+
+### Confidence intervals
+
+`src/wmdelay/bootstrap.py` computes **percentile bootstrap** intervals over episodes: 10,000 resamples of the 10
+episodes with replacement, 95% level, generator seed 0 (so the numbers are reproducible). Two kinds of interval:
+
+- for one run: the success rate and the median final distance;
+- for a difference with the model's clean run: a **paired** bootstrap, where both runs are resampled with the same
+  episode indices. All runs use the same 10 episodes, so this removes the part of the variation that comes from
+  which episodes were drawn (an episode that fails in both runs counts once).
+
+With 10 episodes the intervals are wide (one episode is 10 points of success rate), and the percentile bootstrap
+is slightly optimistic for small samples: read them as a guide, not as a significance test.
+
+### Regenerating the table and figures
+
+```bash
+pip install -e ".[analysis]"
+python scripts/make_figures.py   # reads results/, writes results/week3_summary.csv and figures/*.png
+```
+
+The script keeps every finished run with replanning every 2 actions and seed 1 (`--replan-every`, `--seed` to
+change), and prints the Markdown table below. The noise figure is written once a noise run exists.
+
+![Success rate and median final distance vs. observation delay](figures/success_vs_delay.png)
+
+| Model | Delay | Pixel noise σ | Success [95% CI] | Δ success vs. clean [95% CI] | Median final distance [95% CI] |
+|-------|-------|---------------|------------------|------------------------------|--------------------------------|
+| DINO-WM | 0 | 0 | 8/10 [0.5, 1.0] | reference | 0.62 [0.29, 22.66] |
+| DINO-WM | 1 | 0 | 8/10 [0.5, 1.0] | +0.0 [+0.0, +0.0] | 2.33 [1.44, 25.19] |
+| DINO-WM | 2 | 0 | 6/10 [0.3, 0.9] | -0.2 [-0.5, +0.0] | 4.05 [2.06, 27.11] |
+| DINO-WM | 4 | 0 | 3/10 [0.0, 0.6] | -0.5 [-0.9, -0.1] | 5.13 [3.82, 20.32] |
+
+So far only DINO-WM's week-2 delay sweep is in this table. Delay 1 succeeds on exactly the same episodes as no
+delay, so its paired interval is zero. The paired interval separates delay 4 from no delay
+(-0.5, interval -0.9 to -0.1) but not delay 2 (-0.2, interval -0.5 to 0.0). The median-distance intervals reach 20
+to 27 because two episodes fail far from the goal in every setting (see week 2); the figure uses a log scale for
+that reason.
+
 ## Running from a shell
 
 ```bash
@@ -150,9 +219,10 @@ the replanning rate and the observation perturbation) differs from the saved `ev
 ```
 configs/      run configs (point to an upstream jepa-wms eval config + overrides)
 envs/         pinned dependency list for the jepa-wms environment
-notebooks/    Colab / Kaggle entry points
-scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed)
-src/wmdelay/  config merging, observation perturbations and result logging (tested without a GPU)
+notebooks/    Colab / Kaggle entry points (one per week)
+scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed), make_figures.py (table and figures)
+src/wmdelay/  config merging, observation perturbations, result logging, bootstrap intervals (tested without a GPU)
+figures/      figures generated by scripts/make_figures.py
 tests/        pytest unit tests
 results/      run outputs (CSV and JSON are versioned, videos are not)
 ```

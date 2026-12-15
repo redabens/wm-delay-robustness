@@ -1,0 +1,11 @@
+# Week 3: pretrained JEPA-WM planning on Wall with CEM. Same planner as configs/wall_dino_wm_baseline.yaml
+# (horizon 6, 300 samples, 30 iterations, L2 objective with proprio weight 0.1); only the model differs:
+# DINOv2 ViT-S/14 encoder with an AdaLN predictor trained with 2-step rollouts (JEPA-WMs, Terver et al., 2025).
+# Paths in `upstream_config` are relative to the jepa-wms checkout.
+model_name: jepa_wm_wall
+env: wall
+upstream_config: configs/evals/simu_env_planning/wall/jepa-wm/wall_L2_cem_sourcerandstate_H6_nas6_ctxt2_r224_alpha0.1_ep96_decode.yaml
+seed: 1
+episodes: 10
+# Extra dotted-key overrides applied on top of the upstream config (optional).
+overrides: {}

@@ -1,0 +1,188 @@
+"""Regenerate the week-3 table and figures from the run folders in ``results/``.
+
+Reads every finished run (``summary.json`` with ``"complete": true`` and ``episodes.csv``), keeps the delay sweep
+(no noise) and the pixel-noise sweep (no delay) at the chosen replanning rate and seed, and writes:
+
+- ``results/week3_summary.csv``: one row per (model, delay, noise) with bootstrap intervals over episodes and the
+  paired difference with the model's clean run (see ``src/wmdelay/bootstrap.py``);
+- ``figures/success_vs_delay.png`` and ``figures/success_vs_noise.png``: success rate and median final distance,
+  with 95% intervals, one line per model.
+
+It also prints the Markdown table used in the README. Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
+
+Example:
+    python scripts/make_figures.py --results results --figures figures
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from wmdelay.bootstrap import LEVEL, N_RESAMPLES, SEED  # noqa: E402
+from wmdelay.sweep import (  # noqa: E402
+    MODEL_LABELS,
+    load_run,
+    markdown_table,
+    select_runs,
+    summary_rows,
+    write_summary_csv,
+)
+
+SUCCESS_RADIUS = 4.5  # Wall: an episode succeeds when the final distance to the goal is below this
+# Categorical slots 1 and 2 of the reference palette (validated for 2 series on white); fixed per model.
+MODEL_COLORS = {"dino_wm_wall": "#257de0", "jepa_wm_wall": "#f47230"}
+MODEL_MARKERS = {"dino_wm_wall": "o", "jepa_wm_wall": "s"}
+TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--results", default=str(REPO_ROOT / "results"), help="folder that holds the run folders")
+    p.add_argument("--figures", default=str(REPO_ROOT / "figures"), help="where to write the PNG figures")
+    p.add_argument("--csv", help="summary CSV path (default: <results>/week3_summary.csv)")
+    p.add_argument("--replan-every", type=int, default=2)
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--episodes", type=int, default=10, help="keep only runs with this many episodes")
+    p.add_argument("--n-resamples", type=int, default=N_RESAMPLES)
+    p.add_argument("--level", type=float, default=LEVEL)
+    p.add_argument("--bootstrap-seed", type=int, default=SEED)
+    return p.parse_args()
+
+
+def _style_axis(ax, xlabel: str, ylabel: str) -> None:
+    ax.set_xlabel(xlabel, color=TEXT_2)
+    ax.set_ylabel(ylabel, color=TEXT_2)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(TEXT_2)
+    ax.tick_params(colors=TEXT_2)
+
+
+def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path, level: float) -> Path | None:
+    if not rows:
+        return None
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import matplotlib.ticker
+
+    models = sorted({r["model"] for r in rows})
+    xs_all = sorted({r[x_key] for r in rows})
+    span = (max(xs_all) - min(xs_all)) or 1.0
+    offset = 0.012 * span  # small horizontal shift so the two models' intervals do not overlap
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), dpi=200)
+    panels = (
+        ("success_rate", "Success rate", (-0.03, 1.03)),
+        ("median_end_distance", "Median final distance to goal (log)", None),
+    )
+    for ax, (stat, ylabel, ylim) in zip(axes, panels, strict=True):
+        for i, model in enumerate(models):
+            pts = sorted((r for r in rows if r["model"] == model), key=lambda r: r[x_key])
+            shift = (i - (len(models) - 1) / 2) * offset
+            x = [r[x_key] + shift for r in pts]
+            y = [r[stat] for r in pts]
+            err = [[r[stat] - r[f"{stat}_ci_low"] for r in pts], [r[f"{stat}_ci_high"] - r[stat] for r in pts]]
+            ax.errorbar(
+                x,
+                y,
+                yerr=err,
+                color=MODEL_COLORS.get(model, TEXT_2),
+                marker=MODEL_MARKERS.get(model, "o"),
+                markersize=6,
+                linewidth=2,
+                elinewidth=1.2,
+                capsize=3,
+                markeredgecolor="white",
+                markeredgewidth=1,
+                label=MODEL_LABELS.get(model, model),
+            )
+        if stat == "median_end_distance":
+            ax.axhline(SUCCESS_RADIUS, color=TEXT_2, linestyle="--", linewidth=1)
+            ax.annotate(
+                "success radius",
+                (0, SUCCESS_RADIUS),
+                xycoords=("axes fraction", "data"),
+                xytext=(4, 3),
+                textcoords="offset points",
+                ha="left",
+                va="bottom",
+                color=TEXT_2,
+                fontsize=8,
+            )
+            # Log scale: the intervals reach the two far failures (distance 40 to 50) seen in every setting.
+            ax.set_yscale("log")
+            ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+        if ylim:
+            ax.set_ylim(*ylim)
+        ax.set_xticks(xs_all)
+        ax.set_xticklabels([f"{v:g}" for v in xs_all])
+        _style_axis(ax, xlabel, ylabel)
+    if len(models) > 1:
+        axes[0].legend(frameon=False, labelcolor=TEXT, loc="lower left")
+    n = rows[0]["episodes"]
+    fig.suptitle(title, color=TEXT, fontsize=11, x=0.01, ha="left")
+    fig.text(
+        0.01,
+        0.01,
+        f"Wall, seed 1, the same {n} episodes per point. Bars: {level:.0%} percentile bootstrap over episodes.",
+        color=TEXT_2,
+        fontsize=8,
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def main() -> None:
+    args = parse_args()
+    results = Path(args.results)
+    runs = [r for d in sorted(results.iterdir()) if d.is_dir() and (r := load_run(d)) is not None]
+    selected = select_runs(runs, replan_every=args.replan_every, seed=args.seed, episodes=args.episodes)
+    if not selected:
+        sys.exit(f"No finished runs with replanning every {args.replan_every} and seed {args.seed} in {results}")
+    rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
+    csv_path = write_summary_csv(rows, args.csv or results / "week3_summary.csv")
+    print(f"table: {csv_path}")
+    figures = Path(args.figures)
+    delay_rows = [r for r in rows if r["pixel_noise_std"] == 0]
+    noise_rows = [r for r in rows if r["delay_steps"] == 0]
+    for path in (
+        plot_sweep(
+            delay_rows,
+            "delay_steps",
+            "Observation delay (simulator steps)",
+            "Planning on Wall with delayed observations (replanning every 2 actions)",
+            figures / "success_vs_delay.png",
+            args.level,
+        ),
+        # Only when a noise run exists: the clean run alone is not a sweep.
+        plot_sweep(
+            noise_rows,
+            "pixel_noise_std",
+            "Gaussian pixel noise σ (0..255 scale)",
+            "Planning on Wall with noisy observations (no delay, replanning every 2 actions)",
+            figures / "success_vs_noise.png",
+            args.level,
+        )
+        if any(r["pixel_noise_std"] > 0 for r in noise_rows)
+        else None,
+    ):
+        if path is not None:
+            print(f"figure: {path}")
+    print()
+    print(markdown_table(rows))
+
+
+if __name__ == "__main__":
+    main()
