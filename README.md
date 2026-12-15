@@ -129,9 +129,13 @@ and JSON files. The runs can be shared between two machines with `RUN_SET`:
 
 | `RUN_SET` | Runs | Where |
 |-----------|------|-------|
-| `"dino_noise"` (default on Kaggle) | DINO-WM σ = 75, σ = 25 | Kaggle, 2 x T4: the same GPU type as DINO-WM's week-2 reference |
-| `"jepa"` (default on Colab) | the 6 JEPA-WM runs, its reference included | Colab Pro, one GPU type for all of them (T4, L4 or A100) |
+| `"colab_t4"` (default on Colab) | JEPA-WM delay 0 (its reference), delay 4, σ = 75 | Colab Pro, T4, one after the other |
+| `"kaggle_t4"` (default on Kaggle) | DINO-WM σ = 75, σ = 25; JEPA-WM delay 1, 2, σ = 25 | Kaggle, 2 x T4, in pairs |
+| `"dino_noise"` / `"jepa"` | DINO-WM's 2 runs / JEPA-WM's 6 runs | if Colab uses a faster GPU: each model on one GPU type |
 | `"all"` | the 8 runs | one machine |
+
+The default runs everything on T4, like DINO-WM's week-2 reference, so every run is comparable with every other and
+the 8 runs are balanced over the 3 GPUs (about 11 h on each side at T4 speed).
 
 The rule is that **a run and its reference use the same GPU type**: CEM planning is sensitive to small numerical
 differences between GPUs, so a difference measured across GPU types would mix the GPU with the delay or noise.
