@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from wmdelay.sweep import load_run, markdown_table, select_runs, summary_rows, write_summary_csv
+from wmdelay.sweep import gpu_warnings, load_run, markdown_table, select_runs, summary_rows, write_summary_csv
 
 
 def _load_all(root: Path):
@@ -53,3 +53,20 @@ def test_duplicate_runs_are_an_error(tmp_path, write_run):
     runs = _load_all(tmp_path) + [load_run(dup)]
     with pytest.raises(ValueError, match="two runs"):
         select_runs(runs)
+
+
+def test_a_reference_on_another_gpu_is_flagged(tmp_path, write_run):
+    write_run(tmp_path, "jepa_wm_wall", 0, 0.0, [True] * 10, gpu="NVIDIA A100-SXM4-40GB")
+    write_run(tmp_path, "jepa_wm_wall", 4, 0.0, [True] * 5 + [False] * 5, gpu="NVIDIA A100-SXM4-40GB")
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 10, gpu="Tesla T4")
+    write_run(tmp_path, "dino_wm_wall", 0, 75.0, [True] * 5 + [False] * 5, gpu="NVIDIA A100-SXM4-40GB")
+    rows = summary_rows(select_runs(_load_all(tmp_path)), n_resamples=100)
+    flags = {(r["model"], r["delay_steps"], r["pixel_noise_std"]): r.get("gpu_differs_from_reference") for r in rows}
+    assert flags == {
+        ("dino_wm_wall", 0, 0.0): None,
+        ("dino_wm_wall", 0, 75.0): True,
+        ("jepa_wm_wall", 0, 0.0): None,
+        ("jepa_wm_wall", 4, 0.0): False,
+    }
+    warnings = gpu_warnings(rows)
+    assert len(warnings) == 1 and "dino_wm_wall_replan2_delay0_noise75" in warnings[0]

@@ -40,6 +40,7 @@ class Run:
     proprio_noise: float
     drop_prob: float
     episodes: list[EpisodeResult]
+    gpu: str = ""  # GPU of the latest session (summary.json); "" if not recorded
 
     @property
     def key(self) -> tuple[str, int, float]:
@@ -73,6 +74,7 @@ def load_run(run_dir: str | Path) -> Run | None:
         proprio_noise=float(pert.get("proprio_noise_std", 0.0)),
         drop_prob=float(pert.get("drop_prob", 0.0)),
         episodes=episodes,
+        gpu=str(summary.get("gpu", "")),
     )
 
 
@@ -111,7 +113,11 @@ def summary_rows(
     seed: int = SEED,
 ) -> list[dict[str, Any]]:
     """One row per run: success rate and median final distance with intervals, and the paired difference with
-    the model's reference run (no delay, no noise) when it exists."""
+    the model's reference run (no delay, no noise) when it exists.
+
+    CEM planning is sensitive to the numerical differences between GPU types, so a run compared with a reference
+    from another GPU gets ``gpu_differs_from_reference = True`` (see :func:`gpu_warnings`).
+    """
     kw = {"n_resamples": n_resamples, "level": level, "seed": seed}
     rows = []
     for key in sorted(runs):
@@ -134,6 +140,8 @@ def summary_rows(
             ref_dist = [e.end_distance for e in ref.episodes]
             row.update(paired_bootstrap_diff(succ, ref_succ, success_rate, **kw).as_dict("success_rate_diff"))
             row.update(paired_bootstrap_diff(dist, ref_dist, median, **kw).as_dict("median_end_distance_diff"))
+            row["gpu_differs_from_reference"] = bool(run.gpu and ref.gpu and run.gpu != ref.gpu)
+        row["gpu"] = run.gpu
         row["run_id"] = run.run_id
         rows.append(row)
     return rows
@@ -157,8 +165,22 @@ CSV_COLUMNS = [
     "median_end_distance_diff",
     "median_end_distance_diff_ci_low",
     "median_end_distance_diff_ci_high",
+    "gpu",
+    "gpu_differs_from_reference",
     "run_id",
 ]
+
+
+def gpu_warnings(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    """One line per run whose reference ran on another GPU type."""
+    out = []
+    for r in rows:
+        if r.get("gpu_differs_from_reference"):
+            out.append(
+                f"{r['run_id']} ran on {r['gpu']} but the {MODEL_LABELS.get(r['model'], r['model'])} reference on "
+                "another GPU: its difference with the reference mixes the GPU and the condition"
+            )
+    return out
 
 
 def _fmt(value: Any) -> Any:
