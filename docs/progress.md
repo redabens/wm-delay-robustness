@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-15 (after PR #38; Drive listed at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-15 (after PR #42; Drive listed at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -35,6 +35,7 @@ Last updated: 2026-12-15 (after PR #38; Drive listed at 22:50 UTC). All times ar
 | 2026-12-15 | [#38](https://github.com/redabens/wm-delay-robustness/pull/38) | Week-2 results and README table | `05c4fad` |
 | 2026-12-15 | issues [#39](https://github.com/redabens/wm-delay-robustness/issues/39)-[#41](https://github.com/redabens/wm-delay-robustness/issues/41) | DreamerV3 tasks added to week 4 | - |
 | 2026-12-15 | - | Reduced week-3 grid approved (see [section 7](#7-planned-work)) | - |
+| 2026-12-15 | [#42](https://github.com/redabens/wm-delay-robustness/pull/42) | Week-3 code: JEPA-WM config, noise levels, paired bootstrap intervals, `make_figures.py`, `week3_reduced_grid.ipynb`; runs pending | `aeddc5d` |
 
 ## 2. Common setup (for the Method section)
 
@@ -109,6 +110,20 @@ Findings to report:
 - Episodes 4 and 5 fail in every setting, 39 to 51 units from the goal: they are hard start/goal pairs, not a delay effect.
 - Means are dominated by episodes 4 and 5; report the median (and later bootstrap intervals, issue #16).
 - `observed_end_distance` (distance seen through the delayed channel) differs from the true one by up to about 15 units at delay 4 (episode 5: true 3.11, observed 17.88), which shows how stale the planner's last view is.
+
+Bootstrap intervals (PR #42, [`results/week3_summary.csv`](../results/week3_summary.csv), percentile bootstrap over
+episodes, 10,000 resamples, 95%, generator seed 0; differences use a paired bootstrap with the same episode indices
+in both runs):
+
+| Delay | Success [95% CI] | Δ success vs. delay 0 [95% CI] | Median final distance [95% CI] |
+|-------|------------------|--------------------------------|--------------------------------|
+| 0 | 0.8 [0.5, 1.0] | reference | 0.62 [0.29, 22.66] |
+| 1 | 0.8 [0.5, 1.0] | +0.0 [+0.0, +0.0] | 2.33 [1.44, 25.19] |
+| 2 | 0.6 [0.3, 0.9] | -0.2 [-0.5, +0.0] | 4.05 [2.06, 27.11] |
+| 4 | 0.3 [0.0, 0.6] | -0.5 [-0.9, -0.1] | 5.13 [3.82, 20.32] |
+
+Only delay 4 is separated from delay 0 by the paired interval. The figure is
+[`figures/success_vs_delay.png`](../figures/success_vs_delay.png) (`scripts/make_figures.py`).
 
 ## 4. Decisions and their reasons
 
@@ -210,16 +225,21 @@ There are no logs for the week-1 runs (the week-1 notebook prints to the cell ou
 
 ## 7. Planned work
 
-### Week 3: reduced grid (approved 2026-12-15)
+### Week 3: reduced grid (approved 2026-12-15, code in PR #42)
 
-Delay and noise are tested separately instead of crossed, with one seed:
+Delay and noise are tested separately instead of crossed, with one seed (seed 1), 10 episodes and replanning every
+2 actions, as in week 2:
 
-| Model | Delay | Pixel noise | Settings | Status |
-|-------|-------|-------------|----------|--------|
-| DINO-WM | 0, 1, 2, 4 | none | 4 | done (W2) |
-| JEPA-WM | 0, 1, 2, 4 | none | 4 | planned |
-| DINO-WM | 0 | low, high (levels to be fixed) | 2 | planned |
-| JEPA-WM | 0 | low, high (levels to be fixed) | 2 | planned |
+| Model | Delay | Pixel noise σ (0..255) | Settings | Status |
+|-------|-------|------------------------|----------|--------|
+| DINO-WM | 0, 1, 2, 4 | 0 | 4 | done (W2) |
+| JEPA-WM | 0, 1, 2, 4 | 0 | 4 | code ready, not run |
+| DINO-WM | 0 | 25, 75 | 2 | code ready, not run |
+| JEPA-WM | 0 | 25, 75 | 2 | code ready, not run |
+
+- JEPA-WM = `jepa_wm_wall` ([`configs/wall_jepa_wm.yaml`](../configs/wall_jepa_wm.yaml)): same DINOv2 ViT-S/14 encoder, AdaLN predictor trained with 2-step rollouts, same planner config as DINO-WM.
+- σ = 25 and 75 on the 0..255 scale (about 0.1 and 0.3 on 0..1, close to ImageNet-C Gaussian-noise severities 2 and 4-5).
+- Notebook: [`notebooks/week3_reduced_grid.ipynb`](../notebooks/week3_reduced_grid.ipynb) (JEPA-WM smoke test, then the 8 runs in pairs on 2 GPUs, then table and figures). Its outputs will go to the same Drive folder; add them to sections 3 and 6 when they exist.
 
 8 new settings x 10 episodes, about 30 GPU h (versus about 440 GPU h for the full grid of issue #15). Lost: the
 combined delay + noise effect, delay 8, and seed-to-seed variance. Bootstrap intervals over episodes (issue #16)
@@ -240,6 +260,8 @@ remain possible.
 - Replanning every 2 actions, not every action: the agent sees only 3 observations per episode, so the delay effect is probably underestimated compared with closed-loop control.
 - Inference only, with released weights; no retraining under delay.
 - The reduced week-3 grid does not measure delay and noise together.
+- On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
+- With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
 
 ## How to update this file
 
