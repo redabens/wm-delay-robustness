@@ -1,0 +1,62 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from wmdelay.results import EpisodeResult, write_csv
+
+
+def _write_run(
+    root: Path,
+    model: str,
+    delay: int,
+    noise: float,
+    successes: list[bool],
+    replan: int = 2,
+    complete: bool = True,
+    seed_offset: int = 1,
+) -> Path:
+    run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}_seed1_ep{len(successes)}"
+    run_dir = root / run_id
+    rows = [
+        EpisodeResult(
+            run_id=run_id,
+            model=model,
+            env="wall",
+            seed=1,
+            episode=i,
+            episode_seed=i + seed_offset,
+            success=s,
+            end_distance=1.0 if s else 10.0 + i,
+            reward=0.0,
+            episode_time_s=1.0,
+            planner="cem",
+            horizon=6,
+            num_samples=300,
+            iterations=30,
+            obs_delay_steps=delay,
+            obs_noise_std=noise,
+            num_act_stepped=replan,
+        )
+        for i, s in enumerate(successes)
+    ]
+    write_csv(rows, run_dir / "episodes.csv")
+    summary = {
+        "run_id": run_id,
+        "complete": complete,
+        "num_act_stepped": replan,
+        "obs_perturbation": {
+            "delay_steps": delay,
+            "pixel_noise_std": noise,
+            "proprio_noise_std": 0.0,
+            "drop_prob": 0.0,
+        },
+    }
+    (run_dir / "summary.json").write_text(json.dumps(summary))
+    return run_dir
+
+
+@pytest.fixture
+def write_run():
+    """Write a finished (or unfinished) run folder with summary.json and episodes.csv; see ``_write_run``."""
+    return _write_run
