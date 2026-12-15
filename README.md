@@ -21,6 +21,9 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 
 No results are reported here until they have been produced by the scripts in this repository.
 
+The full experiment log (exact commits, seeds, numbers, decisions, caveats and the inventory of the Google Drive
+backups) is in [`docs/progress.md`](docs/progress.md).
+
 ## Quick start (Colab or Kaggle)
 
 Open [`notebooks/week1_baseline.ipynb`](notebooks/week1_baseline.ipynb) in
@@ -153,6 +156,7 @@ envs/         pinned dependency list for the jepa-wms environment
 notebooks/    Colab / Kaggle entry points
 scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed)
 src/wmdelay/  config merging, observation perturbations and result logging (tested without a GPU)
+docs/         experiment log and Drive inventory (progress.md)
 tests/        pytest unit tests
 results/      run outputs (CSV and JSON are versioned, videos are not)
 ```
