@@ -115,3 +115,15 @@ def test_build_run_config_adds_perturbation(tmp_path):
     }
     clean = build_run_config({**run_cfg, "obs_perturbation": {}}, jepa_wms_dir=tmp_path, out_dir=tmp_path / "out")
     assert "obs_perturbation" not in clean  # clean runs keep the week-1 config, so old runs still resume
+
+
+def test_shipped_jepa_wm_config_matches_the_dino_wm_one_except_the_model():
+    dino = yaml.safe_load((REPO_ROOT / "configs/wall_dino_wm_baseline.yaml").read_text())
+    jepa = yaml.safe_load((REPO_ROOT / "configs/wall_jepa_wm.yaml").read_text())
+    assert jepa["model_name"] == "jepa_wm_wall"
+    assert "/wall/jepa-wm/" in jepa["upstream_config"]
+    # Same task, seed, episodes and planner config file name: only the model directory differs.
+    assert jepa["upstream_config"].replace("/jepa-wm/", "/dino-wm/") == dino["upstream_config"]
+    assert {k: v for k, v in jepa.items() if k not in ("model_name", "upstream_config")} == {
+        k: v for k, v in dino.items() if k not in ("model_name", "upstream_config")
+    }

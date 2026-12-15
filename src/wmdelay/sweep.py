@@ -1,0 +1,199 @@
+"""Collect finished runs into one table with bootstrap intervals (week-3 delay and noise sweeps).
+
+A run is one folder ``<results>/<run_id>/`` with ``summary.json`` and ``episodes.csv``. Runs are grouped by
+model, delay and pixel-noise level; the reference of a model is its run with no delay and no noise, at the same
+replanning rate and seed. Everything here runs without a GPU or matplotlib.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from wmdelay.bootstrap import (
+    LEVEL,
+    N_RESAMPLES,
+    SEED,
+    bootstrap_ci,
+    median,
+    paired_bootstrap_diff,
+    success_rate,
+)
+from wmdelay.checkpoint import dedupe_episodes
+from wmdelay.results import EpisodeResult, read_results
+
+MODEL_LABELS = {"dino_wm_wall": "DINO-WM", "jepa_wm_wall": "JEPA-WM"}
+
+
+@dataclass(frozen=True)
+class Run:
+    run_id: str
+    model: str
+    seed: int
+    replan_every: int
+    delay: int
+    pixel_noise: float
+    proprio_noise: float
+    drop_prob: float
+    episodes: list[EpisodeResult]
+
+    @property
+    def key(self) -> tuple[str, int, float]:
+        return (self.model, self.delay, self.pixel_noise)
+
+    @property
+    def is_reference(self) -> bool:
+        return self.delay == 0 and self.pixel_noise == 0 and self.proprio_noise == 0 and self.drop_prob == 0
+
+
+def load_run(run_dir: str | Path) -> Run | None:
+    """A finished run, or ``None`` if the folder has no complete ``summary.json`` and ``episodes.csv``."""
+    run_dir = Path(run_dir)
+    summary_path, csv_path = run_dir / "summary.json", run_dir / "episodes.csv"
+    if not (summary_path.exists() and csv_path.exists()):
+        return None
+    summary = json.loads(summary_path.read_text())
+    if not summary.get("complete"):
+        return None
+    episodes = dedupe_episodes(read_results(csv_path))
+    if not episodes:
+        return None
+    pert = summary.get("obs_perturbation") or {}
+    return Run(
+        run_id=summary.get("run_id", run_dir.name),
+        model=episodes[0].model,
+        seed=episodes[0].seed,
+        replan_every=int(summary.get("num_act_stepped", 6)),
+        delay=int(pert.get("delay_steps", 0)),
+        pixel_noise=float(pert.get("pixel_noise_std", 0.0)),
+        proprio_noise=float(pert.get("proprio_noise_std", 0.0)),
+        drop_prob=float(pert.get("drop_prob", 0.0)),
+        episodes=episodes,
+    )
+
+
+def select_runs(
+    runs: Iterable[Run], replan_every: int = 2, seed: int = 1, episodes: int | None = None
+) -> dict[tuple[str, int, float], Run]:
+    """Runs of the delay and pixel-noise sweeps (no proprio noise, no drops), keyed by (model, delay, noise).
+
+    Raises ``ValueError`` if two runs have the same key, so a duplicate is never silently dropped.
+    """
+    out: dict[tuple[str, int, float], Run] = {}
+    for run in runs:
+        if run.replan_every != replan_every or run.seed != seed or run.proprio_noise or run.drop_prob:
+            continue
+        if episodes is not None and len(run.episodes) != episodes:
+            continue
+        if run.delay and run.pixel_noise:
+            continue  # combined delay + noise: not part of the reduced week-3 grid
+        if run.key in out:
+            raise ValueError(f"two runs for {run.key}: {out[run.key].run_id} and {run.run_id}")
+        out[run.key] = run
+    return out
+
+
+def _check_same_episodes(run: Run, ref: Run) -> None:
+    a = [(e.episode, e.episode_seed) for e in run.episodes]
+    b = [(e.episode, e.episode_seed) for e in ref.episodes]
+    if a != b:
+        raise ValueError(f"{run.run_id} and {ref.run_id} do not have the same episodes; cannot pair them")
+
+
+def summary_rows(
+    runs: Mapping[tuple[str, int, float], Run],
+    n_resamples: int = N_RESAMPLES,
+    level: float = LEVEL,
+    seed: int = SEED,
+) -> list[dict[str, Any]]:
+    """One row per run: success rate and median final distance with intervals, and the paired difference with
+    the model's reference run (no delay, no noise) when it exists."""
+    kw = {"n_resamples": n_resamples, "level": level, "seed": seed}
+    rows = []
+    for key in sorted(runs):
+        run = runs[key]
+        succ = [float(e.success) for e in run.episodes]
+        dist = [e.end_distance for e in run.episodes]
+        row: dict[str, Any] = {
+            "model": run.model,
+            "delay_steps": run.delay,
+            "pixel_noise_std": run.pixel_noise,
+            "episodes": len(run.episodes),
+            "successes": int(sum(succ)),
+            **bootstrap_ci(succ, success_rate, **kw).as_dict("success_rate"),
+            **bootstrap_ci(dist, median, **kw).as_dict("median_end_distance"),
+        }
+        ref = runs.get((run.model, 0, 0.0))
+        if ref is not None and ref is not run:
+            _check_same_episodes(run, ref)
+            ref_succ = [float(e.success) for e in ref.episodes]
+            ref_dist = [e.end_distance for e in ref.episodes]
+            row.update(paired_bootstrap_diff(succ, ref_succ, success_rate, **kw).as_dict("success_rate_diff"))
+            row.update(paired_bootstrap_diff(dist, ref_dist, median, **kw).as_dict("median_end_distance_diff"))
+        row["run_id"] = run.run_id
+        rows.append(row)
+    return rows
+
+
+CSV_COLUMNS = [
+    "model",
+    "delay_steps",
+    "pixel_noise_std",
+    "episodes",
+    "successes",
+    "success_rate",
+    "success_rate_ci_low",
+    "success_rate_ci_high",
+    "median_end_distance",
+    "median_end_distance_ci_low",
+    "median_end_distance_ci_high",
+    "success_rate_diff",
+    "success_rate_diff_ci_low",
+    "success_rate_diff_ci_high",
+    "median_end_distance_diff",
+    "median_end_distance_diff_ci_low",
+    "median_end_distance_diff_ci_high",
+    "run_id",
+]
+
+
+def _fmt(value: Any) -> Any:
+    return round(value, 4) if isinstance(value, float) else value
+
+
+def write_summary_csv(rows: Sequence[Mapping[str, Any]], path: str | Path) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: _fmt(row.get(k, "")) for k in CSV_COLUMNS})
+    return path
+
+
+def markdown_table(rows: Sequence[Mapping[str, Any]]) -> str:
+    """The README table: one line per run, intervals in brackets."""
+    lines = [
+        "| Model | Delay | Pixel noise σ | Success [95% CI] | Δ success vs. clean [95% CI] "
+        "| Median final distance [95% CI] |",
+        "|-------|-------|---------------|------------------|------------------------------|"
+        "--------------------------------|",
+    ]
+    for r in rows:
+        diff = "reference"
+        if "success_rate_diff" in r:
+            low, high = r["success_rate_diff_ci_low"], r["success_rate_diff_ci_high"]
+            diff = f"{r['success_rate_diff']:+.1f} [{low:+.1f}, {high:+.1f}]"
+        lines.append(
+            f"| {MODEL_LABELS.get(r['model'], r['model'])} | {r['delay_steps']} | {r['pixel_noise_std']:g} "
+            f"| {r['successes']}/{r['episodes']} [{r['success_rate_ci_low']:.1f}, {r['success_rate_ci_high']:.1f}] "
+            f"| {diff} "
+            f"| {r['median_end_distance']:.2f} [{r['median_end_distance_ci_low']:.2f}, "
+            f"{r['median_end_distance_ci_high']:.2f}] |"
+        )
+    return "\n".join(lines)
