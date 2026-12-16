@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,0,1,False,4.9078255107486095,0.0,781.756,cem,6,300,30,2,0.0,0.0,0.0,0,5.2081074714660645,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,1,2,False,5.23564516486904,0.0,773.691,cem,6,300,30,2,0.0,0.0,0.0,0,3.3556978702545166,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,2,3,True,2.076286050018005,0.0,773.959,cem,6,300,30,2,0.0,0.0,0.0,0,0.5101789832115173,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,3,4,False,26.612851970398065,0.0,775.469,cem,6,300,30,2,0.0,0.0,0.0,0,24.482275009155273,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,4,5,False,5.992604999869076,0.0,775.204,cem,6,300,30,2,0.0,0.0,0.0,0,2.295761823654175,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,5,6,True,4.447571640451692,0.0,775.755,cem,6,300,30,2,0.0,0.0,0.0,0,3.812163829803467,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,6,7,True,2.9522968441049544,0.0,773.596,cem,6,300,30,2,0.0,0.0,0.0,0,2.591707229614258,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,7,8,True,0.11213097503751436,0.0,774.001,cem,6,300,30,2,0.0,0.0,0.0,0,3.034111738204956,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,8,9,True,2.5975815150963495,0.0,771.627,cem,6,300,30,2,0.0,0.0,0.0,0,0.6760310530662537,2
+jepa_wm_wall_replan2_delay2_seed1_ep10,jepa_wm_wall,wall,1,9,10,False,7.1542806836319075,0.0,773.49,cem,6,300,30,2,0.0,0.0,0.0,0,4.540234565734863,2
