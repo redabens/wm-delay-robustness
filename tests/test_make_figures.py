@@ -38,6 +38,22 @@ def test_make_figures_writes_table_and_all_figures(tmp_path, write_run):
     assert "| JEPA-WM | 0 | 75 | 2/10" in out
 
 
+def test_model_with_only_a_delay_sweep_is_in_the_table_and_delay_figures(tmp_path, write_run):
+    results = tmp_path / "results"
+    for delay, n_ok in ((0, 8), (2, 6), (4, 3)):
+        write_run(results, "dino_wm_wall", delay, 0.0, [True] * n_ok + [False] * (10 - n_ok))
+    write_run(results, "dino_wm_wall", 0, 25.0, [True] * 7 + [False] * 3)
+    for delay, n_ok in ((0, 1), (2, 2), (4, 0)):
+        write_run(results, "dreamerv3_wall", delay, 0.0, [True] * n_ok + [False] * (10 - n_ok))
+    cmd = [sys.executable, str(REPO_ROOT / "scripts/make_figures.py"), "--results", str(results)]
+    cmd += ["--figures", str(tmp_path / "fig"), "--n-resamples", "200"]
+    out = subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True).stdout
+    assert "| DreamerV3 | 0 | 0 | 1/10" in out
+    assert "| DreamerV3 | 4 | 0 | 0/10" in out
+    assert (tmp_path / "fig" / "success_vs_noise.png").stat().st_size > 0
+    assert (tmp_path / "fig" / "success_overview.png").stat().st_size > 0
+
+
 def test_overview_needs_a_noise_run(tmp_path, write_run):
     results = tmp_path / "results"
     for delay, n_ok in ((0, 8), (4, 3)):

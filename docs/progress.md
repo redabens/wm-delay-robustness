@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-16 (week-3 analysis and week-4 DreamerV3 code, after PR #46; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-16 (week-4 DreamerV3 results and diagnosis, after PR #49; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -45,7 +45,10 @@ Last updated: 2026-12-16 (week-3 analysis and week-4 DreamerV3 code, after PR #4
 | 2026-12-16 | [#47](https://github.com/redabens/wm-delay-robustness/pull/47) | Week-3 analysis: bootstrap table for the 12 runs, `success_overview.png` (report figure), this section | `75a59a8` |
 | 2026-12-16 | [#48](https://github.com/redabens/wm-delay-robustness/pull/48) | Week-5 code: delay compensation in imagination (`compensation.py`, `--delay-compensation`), compensated-vs-plain table and figure, `week5_delay_compensation.ipynb`; runs pending | `8f86cd4` |
 | 2026-12-16 | Kaggle `week4-dreamerv3-wall` v1 | First DreamerV3 run (one T4, 3.56 h, 60,000 steps; validation open-loop position error 6.1 at k = 6, from 39.9): training fine, but planning **0/10** in all 5 runs (validation: `goal_posterior` 0/10, median final distance 36.0; `feat_l2` 0/10, 27.9; test baseline and delays 0, 1, 2, 4 with `feat_l2`: 0/10, about 28). Not reported as a result until diagnosed | - |
-| 2026-12-16 | this PR | DreamerV3 diagnosis: `scripts/diagnose_dreamer_wall.py` (render, posterior, use of actions, model vs simulator, cost ranking), a third cost `proprio_l2`, log of what the planner feeds the model, `week4_dreamerv3_diagnose.ipynb`; run pending | - |
+| 2026-12-16 | [#49](https://github.com/redabens/wm-delay-robustness/pull/49) | DreamerV3 diagnosis: `scripts/diagnose_dreamer_wall.py` (dataset step, render, posterior, use of actions, model vs simulator, cost ranking), a third cost `proprio_l2`, log of what the planner feeds the model, `week4_dreamerv3_diagnose.ipynb` | `d991366` |
+| 2026-12-16 | Kaggle `week4-dreamerv3-diagnose` v1 | Diagnosis of the first run's model: frames and planner inputs correct, the model uses the actions, `goal_posterior` and `feat_l2` barely rank plans by real distance, `proprio_l2` does; validation with `proprio_l2` 1/10 (median 10.35) | code: PR #49 branch |
+| 2026-12-16 | Kaggle `week4-dreamerv3-step-check` v1 | Dataset step 0.68 x action vs simulator 2 x action; the 10 test episodes with `proprio_l2`: 1/10 without replanning, 1, 0, 2, 0 out of 10 at delays 0, 1, 2, 4 (see [W4](#w4-dreamerv3-baseline)) | code `211ce80` |
+| 2026-12-16 | this PR | Week-4 results in git (training logs, diagnosis, 6 `proprio_l2` runs), DreamerV3 in the delay table and figures (issues #39-#41), dataset step written as a limitation | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -177,6 +180,55 @@ Findings to report:
 - At delay 4 JEPA-WM's failures end close to the goal: 8 of its 9 failures end between 4.85 and 9.51 units, just outside the 4.5 radius (the ninth is episode 3, 27.0). The agent heads to the goal but cannot finish on a stale view.
 - The hard episodes differ by model: DINO-WM fails episodes 4 and 5 when clean, JEPA-WM only episode 3 (26.8 units from the goal), which also fails in every JEPA-WM run.
 
+### W4: DreamerV3 baseline
+
+Training: Kaggle notebook `week4-dreamerv3-wall` v1, code `75a59a8`, one Tesla T4, 2026-12-16 12:10 to 15:44 UTC,
+60,000 steps (3.56 GPU hours, 0.21 s per step), seed 1, 24.0M parameters, dreamerv3-torch `6ef8646`. Validation
+loss 4.15; dot position error of the imagination 4.8 at 1 step and 6.1 at 6 steps (39.9 at step 0). Files (without
+`model.pt`, SHA-256 `c624e9fbf393...`, kept on Kaggle): [`results/dreamerv3_wall_train_seed1/`](../results/dreamerv3_wall_train_seed1/train_summary.json).
+
+First planning runs (same notebook, `goal_posterior` and `feat_l2`): 0/10 everywhere (see the timeline). Their folders
+are not in git: they would collide with the `proprio_l2` runs in the table (same model, delay and noise).
+
+Planning runs below: code `211ce80`, Kaggle T4, `planning_objective: proprio_l2`, seed 1 (validation: seed 101),
+10 episodes, about 1.3 to 1.9 s per episode. All `summary.json` files are `"complete": true` with
+`"resumed_episodes": 0`.
+
+| ID | Delay | Replanning | Success | Successful episodes | Median final dist. | Mean final dist. | Run folder |
+|----|-------|------------|---------|---------------------|--------------------|------------------|------------|
+| W4-val | 0 | every 2 | 1/10 | 0 | 10.35 | 11.23 | `dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10` |
+| W4-b | 0 | none | 1/10 | 8 | 15.58 | 14.92 | `dreamerv3_wall_proprio_l2_baseline_seed1_ep10` |
+| W4-d0 | 0 | every 2 | 1/10 | 5 | 8.53 | 12.07 | `dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10` |
+| W4-d1 | 1 | every 2 | 0/10 | - | 11.20 | 12.90 | `dreamerv3_wall_proprio_l2_replan2_delay1_seed1_ep10` |
+| W4-d2 | 2 | every 2 | 2/10 | 2, 6 | 11.50 | 12.43 | `dreamerv3_wall_proprio_l2_replan2_delay2_seed1_ep10` |
+| W4-d4 | 4 | every 2 | 0/10 | - | 7.39 | 11.12 | `dreamerv3_wall_proprio_l2_replan2_delay4_seed1_ep10` |
+
+Bootstrap rows (same method as W3, in `results/week3_summary.csv`): delay 0 1/10 [0.0, 0.3], median 8.53
+[5.00, 20.90]; delay 1 0/10, Δ -0.1 [-0.3, +0.0]; delay 2 2/10 [0.0, 0.5], Δ +0.1 [-0.2, +0.4]; delay 4 0/10,
+Δ -0.1 [-0.3, +0.0].
+
+Diagnosis ([`results/dreamerv3_wall_diagnosis_seed1/diagnosis.json`](../results/dreamerv3_wall_diagnosis_seed1/diagnosis.json),
+192 validation trajectories of `wall_single`, 327 s on a T4):
+
+| Check | Result |
+|-------|--------|
+| 0. Dataset step | State change ≈ 0.68 x action at lag 0 (residual 0.43; lags -1 and +1: 0.54 and 0.55, residual 0.59); the simulator moves the dot by 2 x action. Replaying the dataset's actions in the simulator: 0.96, 1.81, 4.02, 5.92, 10.42 units off after 1, 2, 5, 10, 30 steps |
+| 1. Render | Dataset frame t vs simulator drawn at state t: mean pixel difference 2e-6 (vs 0.30 at state t+1) |
+| 2. Posterior | Dot position decoded from one frame: 4.59 units off (dataset frame), 2.22 (simulator frame) |
+| 3. Open loop | Position error after 1 to 7 imagined steps: true actions 4.48 to 6.28; zero actions 5.36 to 14.60; shuffled 5.60 to 18.42; "dot does not move" 3.77 to 13.83 |
+| 4. Model vs simulator | Random actions in both: 4.98 to 6.03 units apart over 6 steps; 18% of raw dataset actions lie outside [-1, 1] |
+| 5. Cost ranking | 32 windows x 300 candidates: mean Spearman (cost vs real final distance) 0.24 `goal_posterior`, 0.34 `feat_l2`, 0.72 `proprio_l2`; median rank of the true actions 138.5, 269, 11 |
+
+The planning log (what the planner feeds the model, first observation and goal of each run) is in
+`results/dreamerv3_wall_diagnosis_seed1/planning_log.txt`.
+
+Findings to report:
+
+- DreamerV3, trained offline with default settings and planned with the same CEM planner, reaches 1/10 on Wall (DINO-WM 8/10, JEPA-WM 9/10). DINO-WM's paper reports 1.00 for its DreamerV3 baseline on Wall; we did not tune training or planning.
+- With 0 to 2 successes per setting, the delay sweep shows no delay effect for DreamerV3: no paired interval excludes zero. The DreamerV3 line of the delay figure shows a weak baseline, not robustness.
+- The diagnosis rules out the frames, the planner inputs and the use of actions. The first costs (`goal_posterior`, `feat_l2`) did not rank plans by real distance (0/10); `proprio_l2` does, but the model's position estimate (2 to 6 units off) is about the size of the 4.5 success radius.
+- The dataset's step (0.68 x action) differs from the simulator's (2 x action). Kept as is and stated as a limitation (section 8).
+
 ## 4. Decisions and their reasons
 
 | Decision | Reason | Where decided |
@@ -196,6 +248,9 @@ Findings to report:
 | DreamerV3 planning cost chosen on 10 validation episodes (seed 101) between `goal_posterior` and `feat_l2` | An RSSM latent is not a frozen-encoder feature, so DINO-WM's L2 objective has no exact equivalent; choosing on separate episodes keeps the 10 test episodes out of the choice | same thread |
 | Week 5 correction = catch up on the delay in imagination, before replanning on prediction errors | Needs no retraining and no new hyperparameter, applies unchanged to every model with `encode` and `unroll`, and targets the cause measured in weeks 2 and 3 (the planner starts from a stale state) | thread "Corriger le retard en imagination", 2026-12-16 |
 | Partial action blocks completed with the mean displacement (`spread`), `zero` kept as an option | Delays 1, 2, 4 are shorter than one model step (5 simulator steps). Both end at the true position on Wall, but zero actions never occur in the training data | same thread |
+| Diagnose DreamerV3's 0/10 before any fix or new training | One trained model, about 25 GPU minutes, separates data, model and cost problems | thread "Entraîner DreamerV3 sur Wall", 2026-12-16 |
+| DreamerV3 test episodes planned with `proprio_l2` (third cost, added by the diagnosis) | Only cost whose ranking follows the real distance (Spearman 0.72 vs 0.24 and 0.34). Chosen from the cost-ranking check on `wall_single` validation windows, not from the test episodes; on the 10 validation episodes it gives 1/10 | same thread |
+| Keep the dataset/simulator step mismatch as is, as a written limitation, and report DreamerV3 at 1/10 | Fixing it means retraining or rescaling actions for every model, outside the 6-week plan; the protocol is the same for the three models | same thread, 2026-12-16 |
 
 ## 5. Bugs and caveats found along the way
 
@@ -204,6 +259,8 @@ Findings to report:
 - **Wrong `end_distance` under perturbation** (PR #37): jepa-wms computes it from the last observation the planner *saw*. With a delay this is the stale view, which gave rows like `success=True, end_distance=17.9`. Success was always computed on the true state, so success rates were never affected. Since PR #37, `end_distance` is the true-state distance and the old value is `observed_end_distance`. W2-d0 ran before the fix, but with clean observations both values are equal (its CSV has no `observed_end_distance` column).
 - **Frozen log on Drive** (PR #37): during the old-code delay-4 run, the log file kept open for hours on the Drive mount stopped receiving writes and the process exited with code 120. The CSV and summary were complete (they are reopened after every episode). Since PR #37 logs are written on the runtime disk and copied to Drive every minute.
 - **Colab disconnects**: the old-code delay-2 run stopped after 4 of 10 episodes (2 successes) when the runtime disconnected overnight (last write 2026-12-15 01:54 UTC). Resume would have made this cheap; the rerun started from scratch anyway because the code had changed.
+- **DreamerV3 planning cost** (PR #49): the first run planned 0/10 with `goal_posterior` and `feat_l2`; the diagnosis showed these costs barely follow the real final distance. Not a code bug in the planner or the adapter: frames, inputs and actions were checked.
+- **Dataset step vs simulator step** (PR #49, check 0): in `wall_single` the dot moves by about 0.68 x the stored action per step, the simulator by 2 x the action. Found while replaying dataset actions in the simulator; kept as a limitation.
 - **Seed sensitivity**: the same 10 episode seeds gave 6/10 before and 8/10 after the seeding change (episodes 3 and 9 flipped). Differences of one or two episodes out of 10 are within noise.
 
 ## 6. Google Drive inventory
@@ -314,7 +371,8 @@ remain possible.
 - [#41](https://github.com/redabens/wm-delay-robustness/issues/41) Figure and table, success rate vs delay, DINO-WM vs DreamerV3.
 - Fallback: if training does not fit a free GPU, the three issues move to Bonus and the missing comparison is stated as a limitation.
 - Protocol (approved 2026-12-16): world model trained offline, without rewards, on DINO-WM's `wall_single` dataset (gated on Hugging Face: needs `HF_TOKEN`), then the same CEM planner as DINO-WM. 60,000 steps of batches of 64 sequences of 8 model steps; about 1.2 s per step on 4 CPU cores, GPU speed to be measured by the notebook's smoke test. Notebook: [`notebooks/week4_dreamerv3_wall.ipynb`](../notebooks/week4_dreamerv3_wall.ipynb) (training, then #39 and #40). Weights (`model.pt`, about 96 MB) are not versioned in git.
-- First run (2026-12-16, Kaggle, 3.6 GPU hours): training complete, planning 0/10 everywhere. Being diagnosed with [`notebooks/week4_dreamerv3_diagnose.ipynb`](../notebooks/week4_dreamerv3_diagnose.ipynb) on the same trained model (about 25 min of GPU) before any fix or new run.
+- First run (2026-12-16, Kaggle, 3.6 GPU hours): training complete, planning 0/10 everywhere. Diagnosed with [`notebooks/week4_dreamerv3_diagnose.ipynb`](../notebooks/week4_dreamerv3_diagnose.ipynb) on the same trained model (PR #49), then the test episodes were planned again with `proprio_l2`.
+- Status: done (this PR). #39: training files and 10 clean episodes (1/10); #40: delay sweep (1, 0, 2, 0 out of 10); #41: DreamerV3 in `success_vs_delay.png`, `success_overview.png` and the table. Results in [W4](#w4-dreamerv3-baseline).
 
 ### Week 5: delay compensation (code in this PR)
 
@@ -322,7 +380,7 @@ remain possible.
 |-------|-------|--------------|----------|--------|
 | DINO-WM | 1, 2, 4 | spread | 3 | pending |
 | JEPA-WM | 1, 2, 4 | spread | 3 | pending |
-| DreamerV3 | 1, 2, 4 | spread | 3 | optional, after week 4 |
+| DreamerV3 | 1, 2, 4 | spread | 3 | optional; at 1/10 without delay a gain would be hard to measure |
 
 - Same seed, episodes and replanning as the plain runs (W2, W3); each compensated run is paired with the plain run at the same delay. Delay 0 needs no run (identical by construction).
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
@@ -340,6 +398,8 @@ remain possible.
 - On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
 - With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
 - The delay compensation knows the delay and the executed actions exactly, and on Wall the dot's displacement is the sum of its actions; real systems have uncertain delays and less simple dynamics.
+- DreamerV3 plans poorly on Wall (1/10 without delay), so its delay sweep says nothing about a reconstruction model's robustness to delay; it is a single training run with default settings, not a tuned baseline.
+- The Wall dataset (`wall_single`) moves the dot by about 0.68 x the action per step, the simulator by 2 x the action. Every model trained on it plans in a simulator whose dynamics differ from its training data; the protocol is the same for all three models, and the mismatch is not corrected.
 - DreamerV3 sees 64 x 64 images (its usual resolution) where DINO-WM and JEPA-WM see 224 x 224, is trained by us with one seed and the default dreamerv3-torch settings (no tuning), and plans with a cost adapted to an RSSM (chosen on validation episodes), not DINO-WM's exact objective.
 
 ## How to update this file

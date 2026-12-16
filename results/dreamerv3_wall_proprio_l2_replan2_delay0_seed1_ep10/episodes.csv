@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,0,1,False,13.808435855636114,0.0,2.664,cem,6,300,30,0,0.0,0.0,0.0,0,13.808435440063477,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,1,2,False,10.125574285202333,0.0,1.675,cem,6,300,30,0,0.0,0.0,0.0,0,10.125574111938477,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,2,3,False,5.138368353506815,0.0,1.662,cem,6,300,30,0,0.0,0.0,0.0,0,5.138370037078857,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,3,4,False,24.57809573645947,0.0,1.734,cem,6,300,30,0,0.0,0.0,0.0,0,24.578096389770508,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,4,5,False,25.1484187450532,0.0,1.91,cem,6,300,30,0,0.0,0.0,0.0,0,25.14841651916504,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,5,6,True,4.099775099986072,0.0,1.669,cem,6,300,30,0,0.0,0.0,0.0,0,4.0997748374938965,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,6,7,False,6.934306244404893,0.0,1.729,cem,6,300,30,0,0.0,0.0,0.0,0,6.93430757522583,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,7,8,False,4.855592268747277,0.0,1.676,cem,6,300,30,0,0.0,0.0,0.0,0,4.855592250823975,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,8,9,False,5.145431248115509,0.0,1.794,cem,6,300,30,0,0.0,0.0,0.0,0,5.1454315185546875,2,none,0
+dreamerv3_wall_proprio_l2_replan2_delay0_seed1_ep10,dreamerv3_wall,wall,1,9,10,False,20.897724161060676,0.0,1.729,cem,6,300,30,0,0.0,0.0,0.0,0,20.897724151611328,2,none,0

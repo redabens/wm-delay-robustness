@@ -1,0 +1,131 @@
+{
+  "checkpoint": "/kaggle/input/notebooks/bensemanemohamedreda/week4-dreamerv3-wall/week4_dreamerv3_results/dreamerv3_wall_train_seed1/model.pt",
+  "model_step": 60000,
+  "val_trajectories": 192,
+  "dynamics": {
+    "lag-1": {
+      "scale": 0.537,
+      "residual": 0.588,
+      "step_length_data": 0.681
+    },
+    "lag+0": {
+      "scale": 0.68,
+      "residual": 0.433,
+      "step_length_data": 0.687
+    },
+    "lag+1": {
+      "scale": 0.547,
+      "residual": 0.586,
+      "step_length_data": 0.688
+    },
+    "replay_error_after_steps": {
+      "1": 0.958,
+      "2": 1.814,
+      "5": 4.018,
+      "10": 5.918,
+      "30": 10.416
+    }
+  },
+  "render": {
+    "mean_abs_pixel_diff_sim_at_state_t": 1.983941729122307e-06,
+    "mean_abs_pixel_diff_sim_at_state_t_plus_1": 0.29677504301071167,
+    "dot_in_frame_t_vs_state_t": 0.15950600815219318,
+    "dot_in_frame_t_vs_state_t_plus_1": 0.9588379043668281,
+    "trajectories": 32
+  },
+  "posterior": {
+    "position_error_dataset_frame": 4.589873313903809,
+    "position_error_simulator_frame": 2.220296859741211
+  },
+  "open_loop": {
+    "true_actions": [
+      4.481,
+      4.911,
+      5.298,
+      5.425,
+      5.742,
+      5.76,
+      6.282
+    ],
+    "zero_actions": [
+      5.364,
+      7.787,
+      9.719,
+      11.246,
+      12.407,
+      13.321,
+      14.597
+    ],
+    "shuffled_actions": [
+      5.597,
+      8.846,
+      11.623,
+      13.939,
+      15.386,
+      16.794,
+      18.422
+    ],
+    "dot_does_not_move": [
+      3.769,
+      6.635,
+      8.72,
+      10.327,
+      11.711,
+      12.698,
+      13.829
+    ]
+  },
+  "sim_vs_model": {
+    "random_actions_error": [
+      4.977,
+      5.288,
+      5.682,
+      5.842,
+      6.028,
+      5.742
+    ],
+    "random_actions_dot_does_not_move": [
+      3.913,
+      5.765,
+      7.349,
+      8.265,
+      9.035,
+      9.474
+    ],
+    "fraction_of_raw_actions_outside_minus1_1": 0.1796875,
+    "dataset_action_std": [
+      0.7520334010784322,
+      0.7466195193438159
+    ],
+    "dataset_action_mean": [
+      -0.0052278446733020015,
+      0.013512803959308341
+    ]
+  },
+  "cost_ranking": {
+    "windows": 32,
+    "candidates": 300,
+    "median_start_to_goal_distance": 10.632544994354248,
+    "median_true_actions_final_distance": 10.031566619873047,
+    "median_best_candidate_final_distance": 0.5745516717433929,
+    "goal_posterior": {
+      "mean_spearman_cost_vs_real_distance": 0.24208641207124523,
+      "median_rank_of_true_actions": 138.5,
+      "true_actions_in_top_10": 0.0625,
+      "median_final_distance_of_preferred_candidate": 2.017763137817383
+    },
+    "feat_l2": {
+      "mean_spearman_cost_vs_real_distance": 0.34300732508138976,
+      "median_rank_of_true_actions": 269.0,
+      "true_actions_in_top_10": 0.0625,
+      "median_final_distance_of_preferred_candidate": 1.959843099117279
+    },
+    "proprio_l2": {
+      "mean_spearman_cost_vs_real_distance": 0.719398604428938,
+      "median_rank_of_true_actions": 11.0,
+      "true_actions_in_top_10": 0.4375,
+      "median_final_distance_of_preferred_candidate": 3.903388500213623
+    }
+  },
+  "seconds": 326.8
+}

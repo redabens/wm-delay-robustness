@@ -43,9 +43,9 @@ from wmdelay.sweep import (  # noqa: E402
 )
 
 SUCCESS_RADIUS = 4.5  # Wall: an episode succeeds when the final distance to the goal is below this
-# Categorical slots 1 and 2 of the reference palette (validated for 2 series on white); fixed per model.
-MODEL_COLORS = {"dino_wm_wall": "#257de0", "jepa_wm_wall": "#f47230"}
-MODEL_MARKERS = {"dino_wm_wall": "o", "jepa_wm_wall": "s"}
+# Categorical colours, fixed per model (blue, orange, then teal for the week-4 DreamerV3 baseline).
+MODEL_COLORS = {"dino_wm_wall": "#257de0", "jepa_wm_wall": "#f47230", "dreamerv3_wall": "#139e85"}
+MODEL_MARKERS = {"dino_wm_wall": "o", "jepa_wm_wall": "s", "dreamerv3_wall": "^"}
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 
 
@@ -96,7 +96,9 @@ def _errorbar(ax, pts: list[dict], x_key: str, stat: str, model: str, shift: flo
     )
 
 
-def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path, level: float) -> Path | None:
+def plot_sweep(
+    rows: list[dict], x_key: str, xlabel: str, title: str, path: Path, level: float, legend_loc: str = "lower left"
+) -> Path | None:
     if not rows:
         return None
     import matplotlib
@@ -140,7 +142,7 @@ def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path
         ax.set_xticklabels([f"{v:g}" for v in xs_all])
         _style_axis(ax, xlabel, ylabel)
     if len(models) > 1:
-        axes[0].legend(frameon=False, labelcolor=TEXT, loc="lower left")
+        axes[0].legend(frameon=False, labelcolor=TEXT, loc=legend_loc)
     n = rows[0]["episodes"]
     fig.suptitle(title, color=TEXT, fontsize=11, x=0.01, ha="left")
     fig.text(
@@ -188,7 +190,8 @@ def plot_overview(delay_rows: list[dict], noise_rows: list[dict], path: Path, le
         ax.set_title(panel_title, color=TEXT, fontsize=10, loc="left")
         _style_axis(ax, xlabel, "Success rate" if ax is axes[0] else "")
     if len(models) > 1:
-        axes[0].legend(frameon=False, labelcolor=TEXT, loc="lower left")
+        # Upper right of the delay panel: empty, since success falls with the delay (lower left holds DreamerV3).
+        axes[0].legend(frameon=False, labelcolor=TEXT, loc="upper right")
     n = delay_rows[0]["episodes"]
     fig.text(
         0.01,
@@ -286,7 +289,9 @@ def main() -> None:
         print(f"WARNING: {warning}")
     figures = Path(args.figures)
     delay_rows = [r for r in rows if r["pixel_noise_std"] == 0]
-    noise_rows = [r for r in rows if r["delay_steps"] == 0]
+    # Noise figures: only models with a noise run (DreamerV3 has only the delay sweep; a lone clean point is no sweep).
+    noisy_models = {r["model"] for r in rows if r["pixel_noise_std"] > 0}
+    noise_rows = [r for r in rows if r["delay_steps"] == 0 and r["model"] in noisy_models]
     for path in (
         plot_sweep(
             delay_rows,
@@ -295,6 +300,7 @@ def main() -> None:
             "Planning on Wall with delayed observations (replanning every 2 actions)",
             figures / "success_vs_delay.png",
             args.level,
+            legend_loc="upper right",
         ),
         # Only when a noise run exists: the clean run alone is not a sweep.
         plot_sweep(

@@ -1,0 +1,121 @@
+Encoder CNN shapes: {'image': (64, 64, 3)}
+Encoder MLP shapes: {'proprio': (2,)}
+Decoder CNN shapes: {'image': (64, 64, 3)}
+Decoder MLP shapes: {'proprio': (2,)}
+{
+  "episodes": 10,
+  "successes": 1,
+  "success_rate": 0.1,
+  "episode_time_s_mean": 1.9297,
+  "episode_time_s_std": 0.6779664118196088,
+  "end_distance_mean": 11.230859768159318,
+  "end_distance_std": 5.907101183550492,
+  "run_id": "dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10",
+  "complete": true,
+  "episodes_planned": 10,
+  "resumed_episodes": 0,
+  "planner_seeding": "per_episode",
+  "model_load_time_s": 0.8,
+  "cem_chunk_size": 0,
+  "num_act_stepped": 2,
+  "obs_perturbation": {
+    "delay_steps": 0,
+    "pixel_noise_std": 0.0,
+    "proprio_noise_std": 0.0,
+    "drop_prob": 0.0
+  },
+  "obs_frames_dropped": 0,
+  "delay_compensation": "none",
+  "compensated_steps": 0,
+  "peak_gpu_memory_gib": 0.3,
+  "gpu": "Tesla T4",
+  "torch": "2.7.0+cu126",
+  "python": "3.10.22",
+  "jepa_wms_commit": "13cf1d9c7e476f53c17714d2e0f1dc239a883ce0",
+  "wm_delay_robustness_commit": "211ce80e43562c04c544bd42b41ca3507955764c",
+  "model_checkpoint": "/kaggle/input/notebooks/bensemanemohamedreda/week4-dreamerv3-wall/week4_dreamerv3_results/dreamerv3_wall_train_seed1/model.pt",
+  "model_sha256": "c624e9fbf3932bc9ba3050d23a532a21c416d87feeafc1fbf252d14baf450efe",
+  "model_train_step": 60000,
+  "planning_objective": "proprio_l2",
+  "dreamerv3_torch_commit": "6ef8646d807cd10ce0c88e10a7e943211e7fc44c"
+}
+CSV: /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes.csv
+2026-12-16 19:02:51,709 INFO run_baseline: Run dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10 -> /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+2026-12-16 19:03:01,617 INFO run_baseline: Model loaded in 0.8s
+2026-12-16 19:03:01,646 INFO evals.simu_env_planning.planning.gc_agent: 🏗️  Initializing GC_Agent with WorldModel
+2026-12-16 19:03:01,650 INFO run_baseline: Replanning every 2 planned action(s); observations: ObsPerturbation(delay_steps=0, pixel_noise_std=0.0, proprio_noise_std=0.0, drop_prob=0.0); delay compensation: none
+2026-12-16 19:03:02,425 INFO wmdelay.dreamer_wm: first goal given to DreamerV3: visual (1, 1, 3, 224, 224) torch.uint8 range 0.000..255.000 mean 215.699 | proprio [13.35, 31.93] | position decoded from it [13.47, 33.53]
+2026-12-16 19:03:02,445 INFO wmdelay.dreamer_wm: first observation given to DreamerV3: visual (1, 1, 3, 224, 224) torch.uint8 range 0.000..255.000 mean 215.707 | proprio [55.75, 51.24] | position decoded from it [53.98, 50.5]
+2026-12-16 19:03:03,167 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.74 seconds
+2026-12-16 19:03:03,567 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:03,803 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.20 seconds
+2026-12-16 19:03:04,268 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_0/visualisation/video_agent_goal_succ.mp4
+2026-12-16 19:03:04,754 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_0/visualisation/video_agent_goal_succ.gif
+2026-12-16 19:03:05,409 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_0/visualisation/video_agent_goal_succ.pdf
+2026-12-16 19:03:05,597 INFO run_baseline: Episode 0: success=True time=3.9s end_dist=3.378 (1/10 done)
+2026-12-16 19:03:06,175 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.56 seconds
+2026-12-16 19:03:06,595 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.39 seconds
+2026-12-16 19:03:06,840 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.21 seconds
+2026-12-16 19:03:07,011 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_1/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:07,328 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_1/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:07,385 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_1/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:07,410 INFO run_baseline: Episode 1: success=False time=1.8s end_dist=19.645 (2/10 done)
+2026-12-16 19:03:07,952 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.52 seconds
+2026-12-16 19:03:08,347 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:08,588 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.21 seconds
+2026-12-16 19:03:08,757 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_2/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:09,074 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_2/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:09,131 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_2/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:09,157 INFO run_baseline: Episode 2: success=False time=1.7s end_dist=14.757 (3/10 done)
+2026-12-16 19:03:09,692 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.52 seconds
+2026-12-16 19:03:10,084 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:10,322 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.21 seconds
+2026-12-16 19:03:10,481 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_3/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:10,803 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_3/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:10,866 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_3/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:10,892 INFO run_baseline: Episode 3: success=False time=1.7s end_dist=4.611 (4/10 done)
+2026-12-16 19:03:11,422 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.51 seconds
+2026-12-16 19:03:11,803 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.35 seconds
+2026-12-16 19:03:12,038 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.20 seconds
+2026-12-16 19:03:12,197 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_4/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:12,501 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_4/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:12,555 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_4/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:12,579 INFO run_baseline: Episode 4: success=False time=1.7s end_dist=8.897 (5/10 done)
+2026-12-16 19:03:13,110 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.51 seconds
+2026-12-16 19:03:13,497 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:13,730 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.20 seconds
+2026-12-16 19:03:13,894 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_5/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:14,197 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_5/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:14,254 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_5/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:14,280 INFO run_baseline: Episode 5: success=False time=1.7s end_dist=11.806 (6/10 done)
+2026-12-16 19:03:14,811 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.51 seconds
+2026-12-16 19:03:15,199 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:15,430 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.20 seconds
+2026-12-16 19:03:15,589 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_6/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:15,880 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_6/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:15,948 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_6/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:15,973 INFO run_baseline: Episode 6: success=False time=1.7s end_dist=14.309 (7/10 done)
+2026-12-16 19:03:16,519 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.52 seconds
+2026-12-16 19:03:16,950 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.38 seconds
+2026-12-16 19:03:17,189 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.21 seconds
+2026-12-16 19:03:17,347 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_7/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:17,655 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_7/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:17,713 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_7/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:17,737 INFO run_baseline: Episode 7: success=False time=1.8s end_dist=6.514 (8/10 done)
+2026-12-16 19:03:18,269 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.51 seconds
+2026-12-16 19:03:18,655 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:18,893 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.21 seconds
+2026-12-16 19:03:19,053 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_8/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:19,347 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_8/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:19,404 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_8/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:19,428 INFO run_baseline: Episode 8: success=False time=1.7s end_dist=8.269 (9/10 done)
+2026-12-16 19:03:19,977 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 0 took 0.53 seconds
+2026-12-16 19:03:20,363 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 10 took 0.36 seconds
+2026-12-16 19:03:20,602 INFO evals.simu_env_planning.planning.plan_evaluator: Action optim at step 20 took 0.21 seconds
+2026-12-16 19:03:20,759 INFO evals.simu_env_planning.planning.utils: 🎬 Video saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_9/visualisation/video_agent_goal_fail.mp4
+2026-12-16 19:03:21,074 INFO evals.simu_env_planning.planning.utils: 🎞️  GIF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_9/visualisation/video_agent_goal_fail.gif
+2026-12-16 19:03:21,134 INFO evals.simu_env_planning.planning.utils: 📄 PDF saved to /kaggle/working/diagnosis_runs/dreamerv3_wall_val_proprio_l2_replan2_seed101_ep10/episodes/wall-base/ep_9/visualisation/video_agent_goal_fail.pdf
+2026-12-16 19:03:21,159 INFO run_baseline: Episode 9: success=False time=1.7s end_dist=20.122 (10/10 done)
