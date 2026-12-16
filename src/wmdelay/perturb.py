@@ -65,8 +65,11 @@ class ObsPerturbation:
         return asdict(self)
 
 
-def run_tag(perturbation: ObsPerturbation, replan_every: int | None = None) -> str:
-    """Short, stable name for a run's setting: ``baseline``, ``replan2``, ``replan2_delay4``, ``noise25`` ..."""
+def run_tag(perturbation: ObsPerturbation, replan_every: int | None = None, compensation: str = "none") -> str:
+    """Short, stable name for a run's setting: ``baseline``, ``replan2``, ``replan2_delay4``, ``noise25`` ...
+
+    A run with delay compensation (``wmdelay.compensation``) ends in ``_comp`` (``"spread"``) or ``_compzero``.
+    """
     parts = []
     if replan_every is not None:
         parts.append(f"replan{replan_every}")
@@ -78,6 +81,10 @@ def run_tag(perturbation: ObsPerturbation, replan_every: int | None = None) -> s
         parts.append(f"pnoise{perturbation.proprio_noise_std:g}")
     if perturbation.drop_prob:
         parts.append(f"drop{perturbation.drop_prob:g}")
+    if compensation == "spread":
+        parts.append("comp")
+    elif compensation != "none":
+        parts.append(f"comp{compensation}")
     return "_".join(parts) or "baseline"
 
 
@@ -116,6 +123,7 @@ class ObservationChannel:
         self._rng = np.random.default_rng(0)
         self.steps = 0
         self.dropped = 0
+        self.delivered_step = 0  # simulator step of the observation the planner saw last
 
     def _deliver(self, visual: Any, proprio: Any) -> tuple[Any, Any]:
         p = self.perturbation
@@ -133,6 +141,7 @@ class ObservationChannel:
         self._history.extend([(visual, proprio)] * self._history.maxlen)
         self.steps = 0
         self.dropped = 0
+        self.delivered_step = 0
         return self._deliver(visual, proprio)
 
     def step(self, visual: Any, proprio: Any) -> tuple[Any, Any]:
@@ -145,6 +154,7 @@ class ObservationChannel:
         if p.drop_prob and self._rng.random() < p.drop_prob:
             self.dropped += 1
             return self._last
+        self.delivered_step = max(self.steps - p.delay_steps, 0)
         return self._deliver(*self._history[0])
 
 
@@ -154,13 +164,17 @@ class PerturbedObservationEnv:
     Everything else (``prepare``, ``reset``, ``eval_state``, ``steps_left`` ...) is forwarded unchanged to the
     wrapped env, so goal images and success checks use the true simulator. In the returned ``info`` dicts only
     ``"proprio"`` is replaced; ``info["state"]`` is the true state.
+
+    The wrapper also keeps the simulator actions executed in the episode, so the agent can tell which actions it
+    sent after the observation it sees (:meth:`actions_since_observation`, used by ``wmdelay.compensation``).
     """
 
-    _OWN_ATTRS = frozenset({"env", "channel"})
+    _OWN_ATTRS = frozenset({"env", "channel", "executed_actions"})
 
     def __init__(self, env: Any, channel: ObservationChannel):
         object.__setattr__(self, "env", env)
         object.__setattr__(self, "channel", channel)
+        object.__setattr__(self, "executed_actions", [])
 
     def __getattr__(self, name: str) -> Any:  # only called for attributes not found on the wrapper
         return getattr(self.env, name)
@@ -172,10 +186,31 @@ class PerturbedObservationEnv:
             setattr(self.env, name, value)
 
     def start_episode(self, visual: Any, proprio: Any, episode_seed: int) -> tuple[Any, Any]:
+        self.executed_actions = []
         return self.channel.reset(visual, proprio, channel_seed(episode_seed))
+
+    def actions_since_observation(self) -> np.ndarray:
+        """Simulator actions executed after the step of the observation the planner saw last, oldest first.
+
+        Shape ``[n, action_dim]``; ``n = 0`` with clean observations, ``n = min(delay, steps)`` with a delay, and
+        more after a dropped frame (the frozen frame is older).
+        """
+        if self.channel.steps != len(self.executed_actions):
+            raise RuntimeError(
+                f"{len(self.executed_actions)} actions recorded for {self.channel.steps} observed steps; "
+                "was start_episode() called at the start of the episode?"
+            )
+        recent = self.executed_actions[self.channel.delivered_step :]
+        if not recent:
+            width = len(self.executed_actions[0]) if self.executed_actions else int(self.env.action_dim)
+            return np.zeros((0, width), dtype=np.float32)
+        return np.stack(recent).astype(np.float32)
 
     def step_multiple(self, actions: Any) -> tuple[list, list, list, list]:
         obses, rewards, dones, infos = self.env.step_multiple(actions)
+        for action in actions[: len(obses)]:  # step_multiple stops early when the episode ends
+            row = action.detach().cpu().numpy() if hasattr(action, "detach") else np.asarray(action)
+            self.executed_actions.append(row.reshape(-1))
         seen_obses, seen_infos = [], []
         for obs, info in zip(obses, infos, strict=True):
             visual, proprio = self.channel.step(obs, info["proprio"])

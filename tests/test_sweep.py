@@ -70,3 +70,34 @@ def test_a_reference_on_another_gpu_is_flagged(tmp_path, write_run):
     }
     warnings = gpu_warnings(rows)
     assert len(warnings) == 1 and "dino_wm_wall_replan2_delay0_noise75" in warnings[0]
+
+
+def test_compensated_runs_are_selected_apart_from_the_plain_ones(tmp_path, write_run):
+    ok = [True] * 8 + [False] * 2
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, ok, compensation="spread")
+    plain = select_runs(_load_all(tmp_path))
+    comp = select_runs(_load_all(tmp_path), compensation="spread")
+    assert plain[("dino_wm_wall", 4, 0.0)].compensation == "none"
+    assert comp[("dino_wm_wall", 4, 0.0)].compensation == "spread"
+    assert sum(e.success for e in comp[("dino_wm_wall", 4, 0.0)].episodes) == 8
+
+
+def test_compensation_rows_pair_each_compensated_run_with_the_plain_one(tmp_path, write_run):
+    from wmdelay.sweep import compensation_markdown_table, compensation_rows
+
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 8 + [False] * 2)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 8 + [False] * 2, compensation="spread")
+    write_run(tmp_path, "dino_wm_wall", 0, 25.0, [True] * 8 + [False] * 2)  # noise run: not part of this table
+    runs = _load_all(tmp_path)
+    rows = compensation_rows(select_runs(runs), select_runs(runs, compensation="spread"), n_resamples=500)
+    by_key = {(r["delay_steps"], r["compensated"]): r for r in rows}
+    assert sorted(by_key) == [(0, False), (0, True), (4, False), (4, True)]
+    assert by_key[(0, True)]["run_id"] == by_key[(0, False)]["run_id"]  # delay 0: the same run for both curves
+    assert "success_rate_gain" not in by_key[(4, False)]
+    assert by_key[(4, True)]["success_rate_gain"] == pytest.approx(0.5)
+    assert by_key[(4, True)]["success_rate_gain_ci_low"] > 0
+    table = compensation_markdown_table(rows)
+    assert table.count("| DINO-WM | 0 |") == 1
+    assert "| DINO-WM | 4 | spread | 8/10" in table

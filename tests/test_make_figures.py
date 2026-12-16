@@ -46,3 +46,32 @@ def test_overview_needs_a_noise_run(tmp_path, write_run):
     subprocess.run([*cmd, "--figures", str(tmp_path / "fig"), "--n-resamples", "50"], check=True, capture_output=True)
     assert (tmp_path / "fig" / "success_vs_delay.png").exists()
     assert not (tmp_path / "fig" / "success_overview.png").exists()
+
+
+def test_make_figures_adds_the_compensation_table_and_figure(tmp_path, write_run):
+    results = tmp_path / "results"
+    for model in ("dino_wm_wall", "jepa_wm_wall"):
+        for delay, n_ok, n_comp in ((0, 8, None), (1, 8, 8), (2, 6, 7), (4, 3, 7)):
+            write_run(results, model, delay, 0.0, [True] * n_ok + [False] * (10 - n_ok))
+            if n_comp is not None:
+                write_run(results, model, delay, 0.0, [True] * n_comp + [False] * (10 - n_comp), compensation="spread")
+    cmd = [sys.executable, str(REPO_ROOT / "scripts/make_figures.py"), "--results", str(results)]
+    cmd += ["--figures", str(tmp_path / "fig"), "--n-resamples", "200"]
+    out = subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True).stdout
+    assert (results / "week5_compensation.csv").exists()
+    assert (tmp_path / "fig" / "compensation_vs_delay.png").stat().st_size > 0
+    assert "| DINO-WM | 4 | spread | 7/10" in out
+    assert "| DINO-WM | 4 | none | 3/10" in out
+    # The week-3 table is unchanged: compensated runs are not mixed into it.
+    assert "| DINO-WM | 4 | 0 | 3/10" in out
+
+
+def test_make_figures_skips_compensation_without_compensated_runs(tmp_path, write_run):
+    results = tmp_path / "results"
+    write_run(results, "dino_wm_wall", 0, 0.0, [True] * 8 + [False] * 2)
+    write_run(results, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    cmd = [sys.executable, str(REPO_ROOT / "scripts/make_figures.py"), "--results", str(results)]
+    cmd += ["--figures", str(tmp_path / "fig"), "--n-resamples", "200"]
+    subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True)
+    assert not (results / "week5_compensation.csv").exists()
+    assert not (tmp_path / "fig" / "compensation_vs_delay.png").exists()

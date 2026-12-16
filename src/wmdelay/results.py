@@ -37,6 +37,10 @@ class EpisodeResult:
     observed_end_distance: float = -1.0
     # Planner actions executed before replanning; 0 = not recorded (runs before this column, all at 6 on Wall).
     num_act_stepped: int = 0
+    # Delay compensation (see wmdelay.compensation): "none", "spread" or "zero"; and the simulator steps the agent
+    # imagined over during the episode (sum over its planning calls).
+    delay_compensation: str = "none"
+    compensated_steps: int = 0
 
 
 CSV_FIELDS = [f.name for f in fields(EpisodeResult)]
