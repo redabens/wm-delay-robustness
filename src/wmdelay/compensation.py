@@ -61,6 +61,25 @@ def action_blocks(actions: np.ndarray, frameskip: int, padding: str = "spread") 
     return np.stack(blocks).astype(np.float32)
 
 
+def model_actions(model: Any, preprocessor: Any, sim_actions: np.ndarray, frameskip: int, padding: str) -> Any:
+    """Simulator actions ``[n, d]`` -> normalised world-model actions ``[m, 1, frameskip * d]`` (torch).
+
+    The blocks come from :func:`action_blocks`, normalised with ``preprocessor.normalize_actions``, on the CPU.
+    """
+    import torch
+
+    blocks = torch.as_tensor(action_blocks(sim_actions, frameskip, padding))  # [m, f, d]
+    blocks = preprocessor.normalize_actions(blocks)
+    m, f, d = blocks.shape
+    out = blocks.reshape(m, 1, f * d).float()  # same layout as the planner's "(f d)" actions
+    action_dim = getattr(model, "action_dim", None)
+    if action_dim is not None and out.shape[-1] != int(action_dim):
+        raise ValueError(
+            f"{f} x {d} simulator actions per block do not match the model's action_dim {action_dim}; check frameskip"
+        )
+    return out
+
+
 def _map_latent(z: Any, fn: Callable[[Any], Any]) -> Any:
     """Apply ``fn`` to a latent tensor, or to each entry of a latent TensorDict / dict (same type returned)."""
     if hasattr(z, "keys"):
@@ -104,19 +123,7 @@ class DelayCompensator:
 
     def model_actions(self, sim_actions: np.ndarray) -> Any:
         """Simulator actions ``[n, d]`` -> normalised world-model actions ``[m, 1, frameskip * d]`` (torch)."""
-        import torch
-
-        blocks = torch.as_tensor(action_blocks(sim_actions, self.frameskip, self.padding))  # [m, f, d]
-        blocks = self.preprocessor.normalize_actions(blocks)
-        m, f, d = blocks.shape
-        out = blocks.reshape(m, 1, f * d).float()  # same layout as the planner's "(f d)" actions
-        action_dim = getattr(self.model, "action_dim", None)
-        if action_dim is not None and out.shape[-1] != int(action_dim):
-            raise ValueError(
-                f"{f} x {d} simulator actions per block do not match the model's action_dim {action_dim}; "
-                "check frameskip"
-            )
-        return out
+        return model_actions(self.model, self.preprocessor, sim_actions, self.frameskip, self.padding)
 
     def __call__(self, z: Any) -> Any:
         """Encoding of the delayed observation ``[1, tau, ...]`` -> predicted present state ``[1, 1, ...]``.

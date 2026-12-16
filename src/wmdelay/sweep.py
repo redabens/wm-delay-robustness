@@ -42,6 +42,7 @@ class Run:
     episodes: list[EpisodeResult]
     gpu: str = ""  # GPU of the latest session (summary.json); "" if not recorded
     compensation: str = "none"  # delay compensation (wmdelay.compensation); "none" for runs before week 5
+    replan_trigger: str = "none"  # replanning on surprise (wmdelay.surprise); "none" for runs without it
 
     @property
     def key(self) -> tuple[str, int, float]:
@@ -77,6 +78,7 @@ def load_run(run_dir: str | Path) -> Run | None:
         episodes=episodes,
         gpu=str(summary.get("gpu", "")),
         compensation=str(summary.get("delay_compensation", "none")),
+        replan_trigger=str(summary.get("replan_trigger", "none")),
     )
 
 
@@ -86,17 +88,19 @@ def select_runs(
     seed: int = 1,
     episodes: int | None = None,
     compensation: str = "none",
+    replan_trigger: str = "none",
 ) -> dict[tuple[str, int, float], Run]:
     """Runs of the delay and pixel-noise sweeps (no proprio noise, no drops), keyed by (model, delay, noise).
 
-    Only runs with the given delay compensation are kept (default: none, the week-2/3 runs).
+    Only runs with the given delay compensation and replanning trigger are kept (default: none for both, the
+    week-2/3 runs).
     Raises ``ValueError`` if two runs have the same key, so a duplicate is never silently dropped.
     """
     out: dict[tuple[str, int, float], Run] = {}
     for run in runs:
         if run.replan_every != replan_every or run.seed != seed or run.proprio_noise or run.drop_prob:
             continue
-        if run.compensation != compensation:
+        if run.compensation != compensation or run.replan_trigger != replan_trigger:
             continue
         if episodes is not None and len(run.episodes) != episodes:
             continue

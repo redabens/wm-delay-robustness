@@ -65,10 +65,16 @@ class ObsPerturbation:
         return asdict(self)
 
 
-def run_tag(perturbation: ObsPerturbation, replan_every: int | None = None, compensation: str = "none") -> str:
+def run_tag(
+    perturbation: ObsPerturbation,
+    replan_every: int | None = None,
+    compensation: str = "none",
+    replan_trigger: str = "none",
+) -> str:
     """Short, stable name for a run's setting: ``baseline``, ``replan2``, ``replan2_delay4``, ``noise25`` ...
 
-    A run with delay compensation (``wmdelay.compensation``) ends in ``_comp`` (``"spread"``) or ``_compzero``.
+    A run with delay compensation (``wmdelay.compensation``) ends in ``_comp`` (``"spread"``) or ``_compzero``; one
+    that replans on surprise (``wmdelay.surprise``) in ``_surprise``, or ``_surpriselog`` when it only records.
     """
     parts = []
     if replan_every is not None:
@@ -85,6 +91,10 @@ def run_tag(perturbation: ObsPerturbation, replan_every: int | None = None, comp
         parts.append("comp")
     elif compensation != "none":
         parts.append(f"comp{compensation}")
+    if replan_trigger == "on":
+        parts.append("surprise")
+    elif replan_trigger != "none":
+        parts.append(f"surprise{replan_trigger}")
     return "_".join(parts) or "baseline"
 
 

@@ -41,6 +41,11 @@ class EpisodeResult:
     # imagined over during the episode (sum over its planning calls).
     delay_compensation: str = "none"
     compensated_steps: int = 0
+    # Replanning on surprise (see wmdelay.surprise): "none", "log" or "on"; calls to the planner in the episode
+    # (0 = not recorded: runs without the trigger), and how many of them a surprise caused.
+    replan_trigger: str = "none"
+    plan_calls: int = 0
+    surprise_replans: int = 0
 
 
 CSV_FIELDS = [f.name for f in fields(EpisodeResult)]
