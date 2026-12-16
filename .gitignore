@@ -10,3 +10,6 @@ results/**/episodes/
 results/**/*.gif
 results/**/*.mp4
 results/**/*.pdf
+# DreamerV3 weights and training checkpoints (about 100 MB and 300 MB): kept on Kaggle / Drive, not in git.
+results/**/model.pt*
+results/**/checkpoint.pt*
