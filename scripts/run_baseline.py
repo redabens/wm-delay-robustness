@@ -78,7 +78,7 @@ def parse_args() -> argparse.Namespace:
     )
     g = p.add_argument_group("DreamerV3 (configs/wall_dreamerv3.yaml)")
     g.add_argument("--checkpoint", help="model.pt written by scripts/train_dreamer_wall.py (overrides the config)")
-    g.add_argument("--planning-objective", help="DreamerV3 planning cost: goal_posterior or feat_l2")
+    g.add_argument("--planning-objective", help="DreamerV3 planning cost: goal_posterior, feat_l2 or proprio_l2")
     g.add_argument(
         "--dreamer-dir",
         default=os.environ.get("DREAMERV3_DIR", str(REPO_ROOT.parent / "dreamerv3-torch")),

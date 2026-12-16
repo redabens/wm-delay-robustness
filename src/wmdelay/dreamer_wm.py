@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import logging
 import os
 import sys
 from collections.abc import Mapping
@@ -28,7 +29,8 @@ from torch import nn
 
 from wmdelay.dreamer_data import DreamerWallConfig, NormStats
 
-OBJECTIVES = ("goal_posterior", "feat_l2")
+OBJECTIVES = ("goal_posterior", "feat_l2", "proprio_l2")
+log = logging.getLogger(__name__)
 
 
 def import_dreamerv3(dreamer_dir: str | Path | None = None) -> tuple[Any, Any]:
@@ -208,6 +210,10 @@ class DreamerPlanningModel(nn.Module):
     - ``"feat_l2"``: squared L2 distance between the imagined feature at ``T`` and the goal's feature, as DINO-WM
       compares frozen-encoder features. ``h`` of the goal comes from one observation, so it is not on the same
       footing as an imagined ``h_T``; kept as an alternative.
+    - ``"proprio_l2"``: squared L2 distance, in normalised units, between the dot position decoded from the
+      imagined state at ``T`` and the one decoded from the goal's posterior. Added to diagnose the planning
+      failures of the first run (``scripts/diagnose_dreamer_wall.py``): it tells whether the dynamics are good
+      enough to plan with when the cost only looks at the position.
     """
 
     tubelet_size_enc = 1
@@ -226,6 +232,8 @@ class DreamerPlanningModel(nn.Module):
         self._stoch_size = wm.cfg.dyn_stoch * wm.cfg.dyn_discrete
         self._goal_embed: torch.Tensor | None = None
         self._goal_feat: torch.Tensor | None = None
+        self._goal_proprio: torch.Tensor | None = None
+        self._logged_inputs: set[str] = set()
 
     # ----- jepa-wms interface -----
 
@@ -238,8 +246,13 @@ class DreamerPlanningModel(nn.Module):
         """
         embed = self._embed(obs)
         feat = self._feat(self._observe_first(embed))
+        kind = "observation" if act else "goal"
+        if kind not in self._logged_inputs:  # once per kind: what the planner really feeds the model
+            self._logged_inputs.add(kind)
+            self._log_input(kind, obs, feat)
         if not act:
             self._goal_embed, self._goal_feat = embed, feat
+            self._goal_proprio = self.decode_proprio(feat)
         return feat[:, None]
 
     @torch.no_grad()
@@ -260,9 +273,11 @@ class DreamerPlanningModel(nn.Module):
         actions = actions.to(self.device)
         horizon, batch = actions.shape[:2]
         state = self._expand(self._unpack(z_init[:, -1]), batch)
-        if self.objective == "feat_l2":
+        if self.objective in ("feat_l2", "proprio_l2"):
             for t in range(horizon):
                 state = self.wm.dynamics.img_step(state, actions[t], sample=False)
+            if self.objective == "proprio_l2":
+                return (self.decode_proprio(self._feat(state)) - self._goal_proprio).pow(2).sum(-1)
             return (self._feat(state) - self._goal_feat).pow(2).sum(-1)
         for t in range(horizon - 1):
             state = self.wm.dynamics.img_step(state, actions[t], sample=False)
@@ -273,7 +288,29 @@ class DreamerPlanningModel(nn.Module):
         )
         return (F.softmax(prior["logit"], -1) - F.softmax(post["logit"], -1)).pow(2).sum((-2, -1))
 
+    @torch.no_grad()
+    def decode_proprio(self, feat: torch.Tensor) -> torch.Tensor:
+        """RSSM features ``[..., D]`` -> decoded normalised dot positions ``[..., P]``."""
+        return self.wm.decoder._mlp(feat)["proprio"].mode()  # the proprio head only, not the image decoder
+
     # ----- helpers -----
+
+    def _log_input(self, kind: str, obs: Any, feat: torch.Tensor) -> None:
+        visual, proprio = obs["visual"], obs["proprio"][:, -1, : self.wm.cfg.proprio_dim].float()
+        decoded = self.preprocessor.proprio_std.to(feat.device) * self.decode_proprio(feat)
+        decoded = decoded + self.preprocessor.proprio_mean.to(feat.device)
+        log.info(
+            "first %s given to DreamerV3: visual %s %s range %.3f..%.3f mean %.3f | proprio %s | "
+            "position decoded from it %s",
+            kind,
+            tuple(visual.shape),
+            visual.dtype,
+            float(visual.float().min()),
+            float(visual.float().max()),
+            float(visual.float().mean()),
+            [round(v, 2) for v in proprio[0].tolist()],
+            [round(v, 2) for v in decoded[0].tolist()],
+        )
 
     def _embed(self, obs: Any) -> torch.Tensor:
         visual = obs["visual"][:, -1].to(self.device)
