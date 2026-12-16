@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-16 (latent drift code for issue #19, after PR #50; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-16 (PointMaze code for issues #20 and #21, after PR #52; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -53,7 +53,8 @@ Last updated: 2026-12-16 (latent drift code for issue #19, after PR #50; Drive l
 | 2026-12-16 | - | Replanning on surprise approved (plan in thread "Tester les corrections du retard"): threshold from validation episodes, delay 4 and noise 75 first | - |
 | 2026-12-16 | [#51](https://github.com/redabens/wm-delay-robustness/pull/51) | Week-5b code: replan when the prediction and the received observation disagree (`surprise.py`, `--replan-on-surprise`, `surprise_threshold.py`), `week5b_replan_on_surprise.ipynb`; runs pending | `da34cb7` |
 | 2026-12-16 | issues [#14](https://github.com/redabens/wm-delay-robustness/issues/14), [#15](https://github.com/redabens/wm-delay-robustness/issues/15), [#17](https://github.com/redabens/wm-delay-robustness/issues/17) | Closed: their work was merged in #42, #44, #45, #47 and #50 | - |
-| 2026-12-16 | this PR | Latent drift against delay (issue #19): `src/wmdelay/drift.py`, `measure_drift.py`, `plot_drift.py`, `week4_latent_drift.ipynb`; run pending | - |
+| 2026-12-16 | [#52](https://github.com/redabens/wm-delay-robustness/pull/52) | Latent drift against delay (issue #19): `src/wmdelay/drift.py`, `measure_drift.py`, `plot_drift.py`, `week4_latent_drift.ipynb`; run pending | - |
+| 2026-12-16 | this PR | PointMaze (issues #20, #21): `WITH_POINTMAZE=1` in `setup_env.sh` (MuJoCo 2.1, mujoco-py, D4RL, NumPy < 2), `configs/pointmaze_dino_wm_baseline.yaml`, `make_figures.py --env pointmaze`, `week4_pointmaze.ipynb`; runs pending | - |
 
 ## 2. Common setup (for the Method section)
 

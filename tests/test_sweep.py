@@ -101,3 +101,13 @@ def test_compensation_rows_pair_each_compensated_run_with_the_plain_one(tmp_path
     table = compensation_markdown_table(rows)
     assert table.count("| DINO-WM | 0 |") == 1
     assert "| DINO-WM | 4 | spread | 8/10" in table
+
+
+def test_runs_are_selected_by_environment(tmp_path, write_run):
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 8 + [False] * 2)
+    write_run(tmp_path, "dino_wm_pointmaze", 0, 0.0, [True] * 5 + [False] * 5, env="pointmaze")
+    runs = _load_all(tmp_path)
+    assert {r.env for r in runs} == {"wall", "pointmaze"}
+    assert list(select_runs(runs)) == [("dino_wm_wall", 0, 0.0)]  # Wall by default
+    assert list(select_runs(runs, env="pointmaze")) == [("dino_wm_pointmaze", 0, 0.0)]
+    assert len(select_runs(runs, env=None)) == 2

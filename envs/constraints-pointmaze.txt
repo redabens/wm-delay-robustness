@@ -1,0 +1,4 @@
+# mujoco-py 2.1 is compiled against NumPy 1 and fails to import with NumPy 2 ("numpy.dtype size changed").
+# opencv-python 4.12 and later require NumPy 2.
+numpy<2
+opencv-python<4.12

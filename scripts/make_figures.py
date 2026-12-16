@@ -9,6 +9,8 @@ Reads every finished run (``summary.json`` with ``"complete": true`` and ``episo
   with 95% intervals, one line per model;
 - ``figures/success_overview.png``: the report figure, success rate against delay (left) and against pixel noise
   (right) side by side, with the same intervals and a shared y axis;
+- with ``--env pointmaze`` (week 4, second environment): only ``results/pointmaze_summary.csv`` and
+  ``figures/pointmaze_success_vs_delay.png``, from the PointMaze runs;
 - when runs with delay compensation exist (week 5, ``--delay-compensation`` in ``run_baseline.py``):
   ``results/week5_compensation.csv`` (each compensated run paired with the plain run at the same delay) and
   ``figures/compensation_vs_delay.png`` (success against delay, without and with compensation).
@@ -42,10 +44,26 @@ from wmdelay.sweep import (  # noqa: E402
     write_summary_csv,
 )
 
-SUCCESS_RADIUS = 4.5  # Wall: an episode succeeds when the final distance to the goal is below this
-# Categorical colours, fixed per model (blue, orange, then teal for the week-4 DreamerV3 baseline).
-MODEL_COLORS = {"dino_wm_wall": "#257de0", "jepa_wm_wall": "#f47230", "dreamerv3_wall": "#139e85"}
-MODEL_MARKERS = {"dino_wm_wall": "o", "jepa_wm_wall": "s", "dreamerv3_wall": "^"}
+# An episode succeeds when the final distance to the goal (x, y) is below this (jepa-wms eval_state of each env).
+SUCCESS_RADII = {"wall": 4.5, "pointmaze": 0.5}
+SUCCESS_RADIUS = SUCCESS_RADII["wall"]
+ENV_LABELS = {"wall": "Wall", "pointmaze": "PointMaze"}
+# Categorical colours, fixed per model (blue, orange, then teal for the week-4 DreamerV3 baseline). A model keeps
+# its colour on every environment.
+MODEL_COLORS = {
+    "dino_wm_wall": "#257de0",
+    "jepa_wm_wall": "#f47230",
+    "dreamerv3_wall": "#139e85",
+    "dino_wm_pointmaze": "#257de0",
+    "jepa_wm_pointmaze": "#f47230",
+}
+MODEL_MARKERS = {
+    "dino_wm_wall": "o",
+    "jepa_wm_wall": "s",
+    "dreamerv3_wall": "^",
+    "dino_wm_pointmaze": "o",
+    "jepa_wm_pointmaze": "s",
+}
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 
 
@@ -58,6 +76,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--compensation", default="spread", help="delay compensation of the week-5 runs (spread or zero)")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--episodes", type=int, default=10, help="keep only runs with this many episodes")
+    p.add_argument(
+        "--env",
+        choices=sorted(ENV_LABELS),
+        default="wall",
+        help="environment of the runs; pointmaze writes only pointmaze_summary.csv and pointmaze_success_vs_delay.png",
+    )
     p.add_argument("--n-resamples", type=int, default=N_RESAMPLES)
     p.add_argument("--level", type=float, default=LEVEL)
     p.add_argument("--bootstrap-seed", type=int, default=SEED)
@@ -97,7 +121,14 @@ def _errorbar(ax, pts: list[dict], x_key: str, stat: str, model: str, shift: flo
 
 
 def plot_sweep(
-    rows: list[dict], x_key: str, xlabel: str, title: str, path: Path, level: float, legend_loc: str = "lower left"
+    rows: list[dict],
+    x_key: str,
+    xlabel: str,
+    title: str,
+    path: Path,
+    level: float,
+    legend_loc: str = "lower left",
+    env: str = "wall",
 ) -> Path | None:
     if not rows:
         return None
@@ -121,10 +152,10 @@ def plot_sweep(
             pts = sorted((r for r in rows if r["model"] == model), key=lambda r: r[x_key])
             _errorbar(ax, pts, x_key, stat, model, (i - (len(models) - 1) / 2) * offset)
         if stat == "median_end_distance":
-            ax.axhline(SUCCESS_RADIUS, color=TEXT_2, linestyle="--", linewidth=1)
+            ax.axhline(SUCCESS_RADII[env], color=TEXT_2, linestyle="--", linewidth=1)
             ax.annotate(
                 "success radius",
-                (0, SUCCESS_RADIUS),
+                (0, SUCCESS_RADII[env]),
                 xycoords=("axes fraction", "data"),
                 xytext=(4, 3),
                 textcoords="offset points",
@@ -148,7 +179,8 @@ def plot_sweep(
     fig.text(
         0.01,
         0.01,
-        f"Wall, seed 1, the same {n} episodes per point. Bars: {level:.0%} percentile bootstrap over episodes.",
+        f"{ENV_LABELS[env]}, seed 1, the same {n} episodes per point. "
+        f"Bars: {level:.0%} percentile bootstrap over episodes.",
         color=TEXT_2,
         fontsize=8,
     )
@@ -272,6 +304,30 @@ def plot_compensation(rows: list[dict], path: Path, level: float) -> Path | None
     return path
 
 
+def plot_env_delay_sweep(selected: dict, args: argparse.Namespace) -> None:
+    """Second environment (PointMaze): the delay sweep only, with its own table and figure."""
+    results, label = Path(args.results), ENV_LABELS[args.env]
+    rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
+    rows = [r for r in rows if r["pixel_noise_std"] == 0]
+    print(f"table: {write_summary_csv(rows, args.csv or results / f'{args.env}_summary.csv')}")
+    for warning in gpu_warnings(rows):
+        print(f"WARNING: {warning}")
+    path = plot_sweep(
+        rows,
+        "delay_steps",
+        "Observation delay (simulator steps)",
+        f"Planning on {label} with delayed observations (replanning every {args.replan_every} actions)",
+        Path(args.figures) / f"{args.env}_success_vs_delay.png",
+        args.level,
+        legend_loc="upper right",
+        env=args.env,
+    )
+    if path is not None:
+        print(f"figure: {path}")
+    print()
+    print(markdown_table(rows))
+
+
 def main() -> None:
     # The table header has "σ": a Windows console (cp1252) cannot encode it, so print UTF-8 everywhere.
     if hasattr(sys.stdout, "reconfigure"):
@@ -279,9 +335,15 @@ def main() -> None:
     args = parse_args()
     results = Path(args.results)
     runs = [r for d in sorted(results.iterdir()) if d.is_dir() and (r := load_run(d)) is not None]
-    selected = select_runs(runs, replan_every=args.replan_every, seed=args.seed, episodes=args.episodes)
+    selected = select_runs(runs, replan_every=args.replan_every, seed=args.seed, episodes=args.episodes, env=args.env)
     if not selected:
-        sys.exit(f"No finished runs with replanning every {args.replan_every} and seed {args.seed} in {results}")
+        sys.exit(
+            f"No finished {ENV_LABELS[args.env]} runs with replanning every {args.replan_every} and seed {args.seed} "
+            f"in {results}"
+        )
+    if args.env != "wall":
+        plot_env_delay_sweep(selected, args)
+        return
     rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
     csv_path = write_summary_csv(rows, args.csv or results / "week3_summary.csv")
     print(f"table: {csv_path}")
@@ -321,7 +383,12 @@ def main() -> None:
     print(markdown_table(rows))
 
     compensated = select_runs(
-        runs, replan_every=args.replan_every, seed=args.seed, episodes=args.episodes, compensation=args.compensation
+        runs,
+        replan_every=args.replan_every,
+        seed=args.seed,
+        episodes=args.episodes,
+        compensation=args.compensation,
+        env=args.env,
     )
     if compensated:
         comp_rows = compensation_rows(

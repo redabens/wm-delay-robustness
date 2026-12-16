@@ -1,0 +1,12 @@
+# Week 4 (issues #20, #21): pretrained DINO-WM planning on PointMaze (D4RL maze2d-umaze, MuJoCo) with CEM, the
+# second environment. Same planner as configs/wall_dino_wm_baseline.yaml (horizon 6, 300 samples, 30 iterations,
+# L2 objective with proprio weight 0.1); an episode succeeds when the point ends within 0.5 of the goal.
+# Needs the PointMaze extras: WITH_POINTMAZE=1 bash scripts/setup_env.sh.
+# Paths in `upstream_config` are relative to the jepa-wms checkout.
+model_name: dino_wm_pointmaze
+env: pointmaze
+upstream_config: configs/evals/simu_env_planning/mz/dino-wm/mz_L2_cem_sourcerandstate_H6_nas6_ctxt2_r224_alpha0.1_ep96_decode.yaml
+seed: 1
+episodes: 10
+# Extra dotted-key overrides applied on top of the upstream config (optional).
+overrides: {}
