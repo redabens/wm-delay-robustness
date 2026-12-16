@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-16 (week-4 DreamerV3 code; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-16 (week-3 analysis and week-4 DreamerV3 code, after PR #46; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -36,8 +36,13 @@ Last updated: 2026-12-16 (week-4 DreamerV3 code; Drive listed on 2026-12-15 at 2
 | 2026-12-15 | issues [#39](https://github.com/redabens/wm-delay-robustness/issues/39)-[#41](https://github.com/redabens/wm-delay-robustness/issues/41) | DreamerV3 tasks added to week 4 | - |
 | 2026-12-15 | - | Reduced week-3 grid approved (see [section 7](#7-planned-work)) | - |
 | 2026-12-15 | [#42](https://github.com/redabens/wm-delay-robustness/pull/42) | Week-3 code: JEPA-WM config, noise levels, paired bootstrap intervals, `make_figures.py`, `week3_reduced_grid.ipynb`; runs pending | `aeddc5d` |
+| 2026-12-15 | [#43](https://github.com/redabens/wm-delay-robustness/pull/43) | This experiment log and the Drive inventory | `8b80c90` |
+| 2026-12-15 | [#44](https://github.com/redabens/wm-delay-robustness/pull/44) | Week-3 runs shared between Kaggle and Colab, both on T4 | `ce1c343` |
+| 2026-12-16 | runs W3 | 8 week-3 runs: JEPA-WM delays 0, 1, 2, 4 and noise 25, 75; DINO-WM noise 25, 75 (see [W3](#w3-reduced-grid-jepa-wm-and-pixel-noise)) | code `ce1c343` |
+| 2026-12-16 | [#45](https://github.com/redabens/wm-delay-robustness/pull/45) | Week-3 raw results (8 run folders); `make_figures.py` prints UTF-8 on Windows | `92cfe31` |
 | 2026-12-16 | - | DreamerV3 protocol approved: offline world model on DINO-WM's Wall data + the same CEM planner (see [section 4](#4-decisions-and-their-reasons)) | - |
-| 2026-12-16 | PR (#39) | Week-4 code: `train_dreamer_wall.py`, DreamerV3 planning adapter, `configs/wall_dreamerv3*.yaml`, `week4_dreamerv3_wall.ipynb`; training pending | - |
+| 2026-12-16 | [#46](https://github.com/redabens/wm-delay-robustness/pull/46) | Week-4 code (issue #39): `train_dreamer_wall.py`, DreamerV3 planning adapter, `configs/wall_dreamerv3*.yaml`, `week4_dreamerv3_wall.ipynb`; training pending | `7f63728` |
+| 2026-12-16 | this PR | Week-3 analysis: bootstrap table for the 12 runs, `success_overview.png` (report figure), this section | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -113,19 +118,61 @@ Findings to report:
 - Means are dominated by episodes 4 and 5; report the median (and later bootstrap intervals, issue #16).
 - `observed_end_distance` (distance seen through the delayed channel) differs from the true one by up to about 15 units at delay 4 (episode 5: true 3.11, observed 17.88), which shows how stale the planner's last view is.
 
-Bootstrap intervals (PR #42, [`results/week3_summary.csv`](../results/week3_summary.csv), percentile bootstrap over
-episodes, 10,000 resamples, 95%, generator seed 0; differences use a paired bootstrap with the same episode indices
-in both runs):
+Bootstrap intervals for these runs are in the [W3 table](#bootstrap-intervals-all-12-runs) below, with the
+week-3 runs. Only delay 4 is separated from delay 0 by the paired interval.
 
-| Delay | Success [95% CI] | Δ success vs. delay 0 [95% CI] | Median final distance [95% CI] |
-|-------|------------------|--------------------------------|--------------------------------|
-| 0 | 0.8 [0.5, 1.0] | reference | 0.62 [0.29, 22.66] |
-| 1 | 0.8 [0.5, 1.0] | +0.0 [+0.0, +0.0] | 2.33 [1.44, 25.19] |
-| 2 | 0.6 [0.3, 0.9] | -0.2 [-0.5, +0.0] | 4.05 [2.06, 27.11] |
-| 4 | 0.3 [0.0, 0.6] | -0.5 [-0.9, -0.1] | 5.13 [3.82, 20.32] |
+### W3: reduced grid, JEPA-WM and pixel noise
 
-Only delay 4 is separated from delay 0 by the paired interval. The figure is
-[`figures/success_vs_delay.png`](../figures/success_vs_delay.png) (`scripts/make_figures.py`).
+All rows: seed 1, 10 episodes, `--replan-every 2`, code `ce1c343` (PR #44), notebook `week3_reduced_grid.ipynb`,
+Tesla T4, CEM chunk size 50, 2026-12-16. All `summary.json` files are `"complete": true` with
+`"resumed_episodes": 0`. Raw results in git since PR #45. The clean, delay-4 and σ 75 JEPA-WM runs ran on Colab,
+the other five on Kaggle. Time per episode: about 745 to 810 s for JEPA-WM, about 1345 to 1365 s for DINO-WM.
+
+| ID | Model | Delay | Pixel noise σ | Where | Success | Failed episodes | Median final dist. | Mean final dist. | Run folder |
+|----|-------|-------|---------------|-------|---------|-----------------|--------------------|------------------|------------|
+| W3-j-d0 | JEPA-WM | 0 | 0 | Colab | 9/10 | 3 | 0.37 | 3.01 | `jepa_wm_wall_replan2_seed1_ep10` |
+| W3-j-d1 | JEPA-WM | 1 | 0 | Kaggle | 9/10 | 3 | 2.07 | 4.64 | `jepa_wm_wall_replan2_delay1_seed1_ep10` |
+| W3-j-d2 | JEPA-WM | 2 | 0 | Kaggle | 5/10 | 0, 1, 3, 4, 9 | 4.68 | 6.21 | `jepa_wm_wall_replan2_delay2_seed1_ep10` |
+| W3-j-d4 | JEPA-WM | 4 | 0 | Colab | 1/10 | all but 7 | 5.89 | 8.25 | `jepa_wm_wall_replan2_delay4_seed1_ep10` |
+| W3-j-n25 | JEPA-WM | 0 | 25 | Kaggle | 9/10 | 3 | 1.22 | 2.27 | `jepa_wm_wall_replan2_noise25_seed1_ep10` |
+| W3-j-n75 | JEPA-WM | 0 | 75 | Colab | 8/10 | 3, 6 | 2.28 | 8.05 | `jepa_wm_wall_replan2_noise75_seed1_ep10` |
+| W3-d-n25 | DINO-WM | 0 | 25 | Kaggle | 8/10 | 3, 5 | 1.63 | 5.87 | `dino_wm_wall_replan2_noise25_seed1_ep10` |
+| W3-d-n75 | DINO-WM | 0 | 75 | Kaggle | 6/10 | 0, 3, 4, 9 | 2.91 | 11.41 | `dino_wm_wall_replan2_noise75_seed1_ep10` |
+
+#### Bootstrap intervals (all 12 runs)
+
+From [`results/week3_summary.csv`](../results/week3_summary.csv), written by `scripts/make_figures.py` (percentile
+bootstrap over episodes, 10,000 resamples, 95%, generator seed 0). Δ is the paired difference with the same
+model's clean run (W2-d0 for DINO-WM, W3-j-d0 for JEPA-WM), resampling the same episode indices in both runs.
+
+| Model | Delay | Pixel noise σ | Success [95% CI] | Δ success vs. clean [95% CI] | Median final distance [95% CI] |
+|-------|-------|---------------|------------------|------------------------------|--------------------------------|
+| DINO-WM | 0 | 0 | 8/10 [0.5, 1.0] | reference | 0.62 [0.29, 22.66] |
+| DINO-WM | 0 | 25 | 8/10 [0.5, 1.0] | +0.0 [-0.3, +0.3] | 1.63 [0.56, 12.70] |
+| DINO-WM | 0 | 75 | 6/10 [0.3, 0.9] | -0.2 [-0.6, +0.2] | 2.91 [1.45, 22.31] |
+| DINO-WM | 1 | 0 | 8/10 [0.5, 1.0] | +0.0 [+0.0, +0.0] | 2.33 [1.44, 25.19] |
+| DINO-WM | 2 | 0 | 6/10 [0.3, 0.9] | -0.2 [-0.5, +0.0] | 4.05 [2.06, 27.11] |
+| DINO-WM | 4 | 0 | 3/10 [0.0, 0.6] | -0.5 [-0.9, -0.1] | 5.13 [3.82, 20.32] |
+| JEPA-WM | 0 | 0 | 9/10 [0.7, 1.0] | reference | 0.37 [0.20, 0.72] |
+| JEPA-WM | 0 | 25 | 9/10 [0.7, 1.0] | +0.0 [+0.0, +0.0] | 1.22 [0.81, 1.89] |
+| JEPA-WM | 0 | 75 | 8/10 [0.5, 1.0] | -0.1 [-0.3, +0.0] | 2.28 [1.61, 14.74] |
+| JEPA-WM | 1 | 0 | 9/10 [0.7, 1.0] | +0.0 [+0.0, +0.0] | 2.07 [1.58, 3.63] |
+| JEPA-WM | 2 | 0 | 5/10 [0.2, 0.8] | -0.4 [-0.7, -0.1] | 4.68 [2.51, 6.04] |
+| JEPA-WM | 4 | 0 | 1/10 [0.0, 0.3] | -0.8 [-1.0, -0.5] | 5.89 [4.91, 8.43] |
+
+Figures (`scripts/make_figures.py`):
+
+- [`figures/success_overview.png`](../figures/success_overview.png): report figure, success rate against delay (a) and against pixel noise (b), both models.
+- [`figures/success_vs_delay.png`](../figures/success_vs_delay.png) and [`figures/success_vs_noise.png`](../figures/success_vs_noise.png): success rate and median final distance (log scale) for each sweep.
+
+Findings to report:
+
+- Delay hurts both models much more than pixel noise. Delay 4 is the only setting separated from the clean run for both models (DINO-WM -0.5 [-0.9, -0.1], JEPA-WM -0.8 [-1.0, -0.5]); JEPA-WM is also separated at delay 2 (-0.4 [-0.7, -0.1]).
+- Both models keep their clean success up to delay 1; the drop starts at delay 2, where the delay (2 simulator steps, up to about 2 units) is about half the 4.5-unit success radius.
+- JEPA-WM is better than DINO-WM without perturbation (9/10 vs 8/10, median final distance 0.37 vs 0.62) but drops further under delay (1/10 vs 3/10 at delay 4). With 10 episodes and one seed this crossing is a hint, not a result: the two models were not compared with a paired test.
+- Pixel noise up to σ 75 costs at most 2 episodes (DINO-WM 8 to 6, JEPA-WM 9 to 8), inside the intervals, but the median final distance grows steadily (DINO-WM 0.62, 1.63, 2.91; JEPA-WM 0.37, 1.22, 2.28): the agent still reaches the goal, less precisely. The proprio stays clean under pixel noise (section 8), which may explain part of this robustness.
+- At delay 4 JEPA-WM's failures end close to the goal: 8 of its 9 failures end between 4.85 and 9.51 units, just outside the 4.5 radius (the ninth is episode 3, 27.0). The agent heads to the goal but cannot finish on a stale view.
+- The hard episodes differ by model: DINO-WM fails episodes 4 and 5 when clean, JEPA-WM only episode 3 (26.8 units from the goal), which also fails in every JEPA-WM run.
 
 ## 4. Decisions and their reasons
 
@@ -175,6 +222,10 @@ MyDrive/wm-delay-robustness/results/
 ├── dino_wm_wall_replan2_delay4_seed1_ep10_oldcode/   old code, wrong distances
 └── logs/
 ```
+
+The 3 W3 runs made on Colab (JEPA-WM clean, delay 4, σ 75) were written by the notebook to this Drive folder and
+also downloaded as `week3_results_seed1.zip` to the author's PC; the Drive folder has not been re-listed since, so
+they are not in the tables below.
 
 ### Run folders
 
@@ -227,6 +278,7 @@ There are no logs for the week-1 runs (the week-1 notebook prints to the cell ou
 | Wrapper check (episode 0) | `results_check/` on the runtime disk, discarded; result recorded in W1-b above |
 | W1-a (6/10) | local clone on the author's PC and the project files (it predates Drive saving) |
 | Live sweep logs | `sweep_logs/` on the runtime disk, copied to Drive `logs/` every minute |
+| W3 Kaggle runs (5 runs) | Kaggle notebook output, version "week3 kaggle_t4 runs"; `summary.json` and `episodes.csv` copied to git in PR #45. Not on Drive. |
 
 ## 7. Planned work
 
@@ -238,13 +290,13 @@ Delay and noise are tested separately instead of crossed, with one seed (seed 1)
 | Model | Delay | Pixel noise σ (0..255) | Settings | Status |
 |-------|-------|------------------------|----------|--------|
 | DINO-WM | 0, 1, 2, 4 | 0 | 4 | done (W2) |
-| JEPA-WM | 0, 1, 2, 4 | 0 | 4 | code ready, not run |
-| DINO-WM | 0 | 25, 75 | 2 | code ready, not run |
-| JEPA-WM | 0 | 25, 75 | 2 | code ready, not run |
+| JEPA-WM | 0, 1, 2, 4 | 0 | 4 | done (W3, PR #45) |
+| DINO-WM | 0 | 25, 75 | 2 | done (W3, PR #45) |
+| JEPA-WM | 0 | 25, 75 | 2 | done (W3, PR #45) |
 
 - JEPA-WM = `jepa_wm_wall` ([`configs/wall_jepa_wm.yaml`](../configs/wall_jepa_wm.yaml)): same DINOv2 ViT-S/14 encoder, AdaLN predictor trained with 2-step rollouts, same planner config as DINO-WM.
 - σ = 25 and 75 on the 0..255 scale (about 0.1 and 0.3 on 0..1, close to ImageNet-C Gaussian-noise severities 2 and 4-5).
-- Notebook: [`notebooks/week3_reduced_grid.ipynb`](../notebooks/week3_reduced_grid.ipynb) (JEPA-WM smoke test, then the 8 runs in pairs on 2 GPUs, then table and figures). Its outputs will go to the same Drive folder; add them to sections 3 and 6 when they exist.
+- Notebook: [`notebooks/week3_reduced_grid.ipynb`](../notebooks/week3_reduced_grid.ipynb) (JEPA-WM smoke test, then the 8 runs in pairs on 2 GPUs, then table and figures). Results and analysis are in [W3](#w3-reduced-grid-jepa-wm-and-pixel-noise).
 
 8 new settings x 10 episodes, about 30 GPU h (versus about 440 GPU h for the full grid of issue #15). Lost: the
 combined delay + noise effect, delay 8, and seed-to-seed variance. Bootstrap intervals over episodes (issue #16)
@@ -261,7 +313,8 @@ remain possible.
 ## 8. Limitations to state in the report
 
 - One seed and 10 episodes per setting: a difference of one or two successes is within noise (the seeding change alone moved the baseline from 6/10 to 8/10).
-- Two episodes (4 and 5) fail in every setting and dominate the mean distance.
+- A few hard episodes dominate the mean distance: DINO-WM fails episodes 4 and 5 in most settings, JEPA-WM fails episode 3 in every setting.
+- DINO-WM and JEPA-WM are compared run against run, not with a paired test between models.
 - One environment (Wall) so far, which is 2D and has a low-dimensional state.
 - Replanning every 2 actions, not every action: the agent sees only 3 observations per episode, so the delay effect is probably underestimated compared with closed-loop control.
 - Inference only, with released weights; no retraining under delay.

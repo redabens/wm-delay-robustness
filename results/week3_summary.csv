@@ -1,5 +1,13 @@
 model,delay_steps,pixel_noise_std,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,median_end_distance,median_end_distance_ci_low,median_end_distance_ci_high,success_rate_diff,success_rate_diff_ci_low,success_rate_diff_ci_high,median_end_distance_diff,median_end_distance_diff_ci_low,median_end_distance_diff_ci_high,gpu,gpu_differs_from_reference,run_id
 dino_wm_wall,0,0.0,10,8,0.8,0.5,1.0,0.6243,0.2883,22.6593,,,,,,,Tesla T4,,dino_wm_wall_replan2_seed1_ep10
+dino_wm_wall,0,25.0,10,8,0.8,0.5,1.0,1.6348,0.5628,12.7002,0.0,-0.3,0.3,1.0106,-20.0408,9.788,Tesla T4,False,dino_wm_wall_replan2_noise25_seed1_ep10
+dino_wm_wall,0,75.0,10,6,0.6,0.3,0.9,2.9142,1.4541,22.3084,-0.2,-0.6,0.2,2.2899,-11.9348,21.5806,Tesla T4,False,dino_wm_wall_replan2_noise75_seed1_ep10
 dino_wm_wall,1,0.0,10,8,0.8,0.5,1.0,2.3323,1.4351,25.19,0.0,0.0,0.0,1.708,-1.0694,2.8541,Tesla T4,False,dino_wm_wall_replan2_delay1_seed1_ep10
 dino_wm_wall,2,0.0,10,6,0.6,0.3,0.9,4.0481,2.0602,27.1122,-0.2,-0.5,0.0,3.4239,0.3666,18.3324,Tesla T4,False,dino_wm_wall_replan2_delay2_seed1_ep10
 dino_wm_wall,4,0.0,10,3,0.3,0.0,0.6,5.1306,3.8161,20.3174,-0.5,-0.9,-0.1,4.5064,-15.149,19.8057,Tesla T4,False,dino_wm_wall_replan2_delay4_seed1_ep10
+jepa_wm_wall,0,0.0,10,9,0.9,0.7,1.0,0.3688,0.2029,0.723,,,,,,,Tesla T4,,jepa_wm_wall_replan2_seed1_ep10
+jepa_wm_wall,0,25.0,10,9,0.9,0.7,1.0,1.2223,0.8072,1.8877,0.0,0.0,0.0,0.8535,0.4532,1.4089,Tesla T4,False,jepa_wm_wall_replan2_noise25_seed1_ep10
+jepa_wm_wall,0,75.0,10,8,0.8,0.5,1.0,2.2758,1.6098,14.7407,-0.1,-0.3,0.0,1.907,1.2574,14.155,Tesla T4,False,jepa_wm_wall_replan2_noise75_seed1_ep10
+jepa_wm_wall,1,0.0,10,9,0.9,0.7,1.0,2.0722,1.5759,3.6267,0.0,0.0,0.0,1.7035,1.1923,2.9644,Tesla T4,False,jepa_wm_wall_replan2_delay1_seed1_ep10
+jepa_wm_wall,2,0.0,10,5,0.5,0.2,0.8,4.6777,2.5143,6.0352,-0.4,-0.7,-0.1,4.3089,2.1341,5.7741,Tesla T4,False,jepa_wm_wall_replan2_delay2_seed1_ep10
+jepa_wm_wall,4,0.0,10,1,0.1,0.0,0.3,5.8914,4.9058,8.4275,-0.8,-1.0,-0.5,5.5226,4.4846,7.8619,Tesla T4,False,jepa_wm_wall_replan2_delay4_seed1_ep10
