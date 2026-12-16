@@ -6,7 +6,9 @@ Reads every finished run (``summary.json`` with ``"complete": true`` and ``episo
 - ``results/week3_summary.csv``: one row per (model, delay, noise) with bootstrap intervals over episodes and the
   paired difference with the model's clean run (see ``src/wmdelay/bootstrap.py``);
 - ``figures/success_vs_delay.png`` and ``figures/success_vs_noise.png``: success rate and median final distance,
-  with 95% intervals, one line per model.
+  with 95% intervals, one line per model;
+- ``figures/success_overview.png``: the report figure, success rate against delay (left) and against pixel noise
+  (right) side by side, with the same intervals and a shared y axis.
 
 It also prints the Markdown table used in the README. Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
 
@@ -67,6 +69,26 @@ def _style_axis(ax, xlabel: str, ylabel: str) -> None:
     ax.tick_params(colors=TEXT_2)
 
 
+def _errorbar(ax, pts: list[dict], x_key: str, stat: str, model: str, shift: float) -> None:
+    x = [r[x_key] + shift for r in pts]
+    y = [r[stat] for r in pts]
+    err = [[r[stat] - r[f"{stat}_ci_low"] for r in pts], [r[f"{stat}_ci_high"] - r[stat] for r in pts]]
+    ax.errorbar(
+        x,
+        y,
+        yerr=err,
+        color=MODEL_COLORS.get(model, TEXT_2),
+        marker=MODEL_MARKERS.get(model, "o"),
+        markersize=6,
+        linewidth=2,
+        elinewidth=1.2,
+        capsize=3,
+        markeredgecolor="white",
+        markeredgewidth=1,
+        label=MODEL_LABELS.get(model, model),
+    )
+
+
 def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path, level: float) -> Path | None:
     if not rows:
         return None
@@ -88,24 +110,7 @@ def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path
     for ax, (stat, ylabel, ylim) in zip(axes, panels, strict=True):
         for i, model in enumerate(models):
             pts = sorted((r for r in rows if r["model"] == model), key=lambda r: r[x_key])
-            shift = (i - (len(models) - 1) / 2) * offset
-            x = [r[x_key] + shift for r in pts]
-            y = [r[stat] for r in pts]
-            err = [[r[stat] - r[f"{stat}_ci_low"] for r in pts], [r[f"{stat}_ci_high"] - r[stat] for r in pts]]
-            ax.errorbar(
-                x,
-                y,
-                yerr=err,
-                color=MODEL_COLORS.get(model, TEXT_2),
-                marker=MODEL_MARKERS.get(model, "o"),
-                markersize=6,
-                linewidth=2,
-                elinewidth=1.2,
-                capsize=3,
-                markeredgecolor="white",
-                markeredgewidth=1,
-                label=MODEL_LABELS.get(model, model),
-            )
+            _errorbar(ax, pts, x_key, stat, model, (i - (len(models) - 1) / 2) * offset)
         if stat == "median_end_distance":
             ax.axhline(SUCCESS_RADIUS, color=TEXT_2, linestyle="--", linewidth=1)
             ax.annotate(
@@ -135,6 +140,54 @@ def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path
         0.01,
         0.01,
         f"Wall, seed 1, the same {n} episodes per point. Bars: {level:.0%} percentile bootstrap over episodes.",
+        color=TEXT_2,
+        fontsize=8,
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+    return path
+
+
+def plot_overview(delay_rows: list[dict], noise_rows: list[dict], path: Path, level: float) -> Path | None:
+    """Success rate against delay (left) and pixel noise (right), one line per model, shared y axis.
+
+    Each panel's leftmost point is the model's clean run (delay 0, no noise), so both panels start from the same value.
+    """
+    if not delay_rows or not any(r["pixel_noise_std"] > 0 for r in noise_rows):
+        return None
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    models = sorted({r["model"] for r in delay_rows + noise_rows})
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4), dpi=200, sharey=True)
+    panels = (
+        (delay_rows, "delay_steps", "Observation delay (simulator steps)", "a. Delay (no noise)"),
+        (noise_rows, "pixel_noise_std", "Gaussian pixel noise σ (0..255 scale)", "b. Pixel noise (no delay)"),
+    )
+    for ax, (rows, x_key, xlabel, panel_title) in zip(axes, panels, strict=True):
+        xs_all = sorted({r[x_key] for r in rows})
+        offset = 0.012 * ((max(xs_all) - min(xs_all)) or 1.0)
+        for i, model in enumerate(models):
+            pts = sorted((r for r in rows if r["model"] == model), key=lambda r: r[x_key])
+            if pts:
+                _errorbar(ax, pts, x_key, "success_rate", model, (i - (len(models) - 1) / 2) * offset)
+        ax.set_ylim(-0.03, 1.03)
+        ax.set_xticks(xs_all)
+        ax.set_xticklabels([f"{v:g}" for v in xs_all])
+        ax.set_title(panel_title, color=TEXT, fontsize=10, loc="left")
+        _style_axis(ax, xlabel, "Success rate" if ax is axes[0] else "")
+    if len(models) > 1:
+        axes[0].legend(frameon=False, labelcolor=TEXT, loc="lower left")
+    n = delay_rows[0]["episodes"]
+    fig.text(
+        0.01,
+        0.01,
+        f"Wall, seed 1, the same {n} episodes per point, replanning every 2 actions. "
+        f"Bars: {level:.0%} percentile bootstrap over episodes.",
         color=TEXT_2,
         fontsize=8,
     )
@@ -183,6 +236,7 @@ def main() -> None:
         )
         if any(r["pixel_noise_std"] > 0 for r in noise_rows)
         else None,
+        plot_overview(delay_rows, noise_rows, figures / "success_overview.png", args.level),
     ):
         if path is not None:
             print(f"figure: {path}")
