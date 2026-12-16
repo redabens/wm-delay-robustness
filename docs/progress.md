@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-16 (week-4 DreamerV3 results and diagnosis, after PR #49; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-16 (latent drift code for issue #19, after PR #50; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -51,7 +51,9 @@ Last updated: 2026-12-16 (week-4 DreamerV3 results and diagnosis, after PR #49; 
 | 2026-12-16 | [#50](https://github.com/redabens/wm-delay-robustness/pull/50) | Week-4 results in git (training logs, diagnosis, 6 `proprio_l2` runs), DreamerV3 in the delay table and figures (issues #39-#41), dataset step written as a limitation | `82f72ff` |
 | 2026-12-16 | Kaggle `week5-delay-compensation` v1 | Week-5 compensated runs, DINO-WM and JEPA-WM at delays 4 and 2 (delay 1 in v2: 15 GPU hours left this week, and the 6 runs would take about 11 h 30, close to the 12 h session limit) | code `82f72ff` |
 | 2026-12-16 | - | Replanning on surprise approved (plan in thread "Tester les corrections du retard"): threshold from validation episodes, delay 4 and noise 75 first | - |
-| 2026-12-16 | this PR | Week-5b code: replan when the prediction and the received observation disagree (`surprise.py`, `--replan-on-surprise`, `surprise_threshold.py`), `week5b_replan_on_surprise.ipynb`; runs pending | - |
+| 2026-12-16 | [#51](https://github.com/redabens/wm-delay-robustness/pull/51) | Week-5b code: replan when the prediction and the received observation disagree (`surprise.py`, `--replan-on-surprise`, `surprise_threshold.py`), `week5b_replan_on_surprise.ipynb`; runs pending | `da34cb7` |
+| 2026-12-16 | issues [#14](https://github.com/redabens/wm-delay-robustness/issues/14), [#15](https://github.com/redabens/wm-delay-robustness/issues/15), [#17](https://github.com/redabens/wm-delay-robustness/issues/17) | Closed: their work was merged in #42, #44, #45, #47 and #50 | - |
+| 2026-12-16 | this PR | Latent drift against delay (issue #19): `src/wmdelay/drift.py`, `measure_drift.py`, `plot_drift.py`, `week4_latent_drift.ipynb`; run pending | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -251,6 +253,7 @@ Findings to report:
 | DreamerV3 planning cost chosen on 10 validation episodes (seed 101) between `goal_posterior` and `feat_l2` | An RSSM latent is not a frozen-encoder feature, so DINO-WM's L2 objective has no exact equivalent; choosing on separate episodes keeps the 10 test episodes out of the choice | same thread |
 | Week 5 correction = catch up on the delay in imagination, before replanning on prediction errors | Needs no retraining and no new hyperparameter, applies unchanged to every model with `encode` and `unroll`, and targets the cause measured in weeks 2 and 3 (the planner starts from a stale state) | thread "Corriger le retard en imagination", 2026-12-16 |
 | Partial action blocks completed with the mean displacement (`spread`), `zero` kept as an option | Delays 1, 2, 4 are shorter than one model step (5 simulator steps). Both end at the true position on Wall, but zero actions never occur in the training data | same thread |
+| Week-4 issues #19-#21 (latent drift, PointMaze) done after the DreamerV3 work instead of being dropped; PointMaze moves to Bonus, with a stated limitation, if it does not install on Kaggle in one session | Open tasks of finished weeks must be done | thread "Rattraper les issues des phases terminées", 2026-12-16 |
 | Diagnose DreamerV3's 0/10 before any fix or new training | One trained model, about 25 GPU minutes, separates data, model and cost problems | thread "Entraîner DreamerV3 sur Wall", 2026-12-16 |
 | DreamerV3 test episodes planned with `proprio_l2` (third cost, added by the diagnosis) | Only cost whose ranking follows the real distance (Spearman 0.72 vs 0.24 and 0.34). Chosen from the cost-ranking check on `wall_single` validation windows, not from the test episodes; on the 10 validation episodes it gives 1/10 | same thread |
 | Keep the dataset/simulator step mismatch as is, as a written limitation, and report DreamerV3 at 1/10 | Fixing it means retraining or rescaling actions for every model, outside the 6-week plan; the protocol is the same for the three models | same thread, 2026-12-16 |
