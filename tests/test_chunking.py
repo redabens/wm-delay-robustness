@@ -50,3 +50,23 @@ def test_patch_planner_cost_function_only_affects_instance():
     torch.testing.assert_close(patched.cost_function(actions, z_init), _objective(_unroll(z_init, actions), actions))
     with pytest.raises(AssertionError):
         other.cost_function(actions, z_init)
+
+
+@pytest.mark.parametrize("chunk_size", [0, 1, 64, 300])
+def test_patch_planner_cost_scores_in_chunks(chunk_size):
+    from wmdelay.chunking import patch_planner_cost
+
+    calls = []
+
+    def cost(actions, z_init):
+        calls.append(actions.shape[1])
+        return actions.sum((0, 2)) + z_init.sum()
+
+    class Planner:
+        pass
+
+    planner = Planner()
+    patch_planner_cost(planner, cost, chunk_size)
+    actions = torch.randn(6, 300, 10)
+    torch.testing.assert_close(planner.cost_function(actions, torch.ones(1, 3)), actions.sum((0, 2)) + 3)
+    assert sum(calls) == 300 and max(calls) == (300 if chunk_size in (0, 300) else chunk_size)

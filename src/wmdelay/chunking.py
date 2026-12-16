@@ -40,6 +40,26 @@ def chunked_cost(
     return torch.cat(costs, dim=0)
 
 
+def patch_planner_cost(planner: Any, cost: Callable[[Any, Any], Any], chunk_size: int) -> None:
+    """Make ``cost(actions, z_init) -> [B]`` the planner's cost, scored ``chunk_size`` candidates at a time.
+
+    Changes this planner instance only.
+
+    For world models whose cost is not ``objective(unroll(...))``, such as DreamerV3 (``wmdelay.dreamer_wm``).
+    """
+    import torch
+
+    def cost_function(self: Any, actions: Any, z_init: Any) -> Any:
+        num_candidates = actions.shape[1]
+        if chunk_size <= 0 or chunk_size >= num_candidates:
+            return cost(actions, z_init)
+        return torch.cat(
+            [cost(actions[:, s : s + chunk_size], z_init) for s in range(0, num_candidates, chunk_size)], dim=0
+        )
+
+    planner.cost_function = types.MethodType(cost_function, planner)
+
+
 def patch_planner_cost_function(planner: Any, chunk_size: int) -> None:
     """Replace ``planner.cost_function`` (jepa-wms ``Planner``) by its chunked version, on this instance only."""
 

@@ -1,6 +1,8 @@
-"""Plan with a pretrained jepa-wms world model on Wall and save one CSV row per episode.
+"""Plan with a world model on Wall and save one CSV row per episode.
 
-Inference only: no training. Needs a CUDA GPU (jepa-wms' planning agent assumes one).
+The world model is a pretrained jepa-wms model (DINO-WM, JEPA-WM: inference only) or, with
+``configs/wall_dreamerv3.yaml``, the DreamerV3 world model trained by ``scripts/train_dreamer_wall.py``. Both plan with
+jepa-wms' CEM planner and evaluator, with the same settings. Needs a CUDA GPU (jepa-wms' planning agent assumes one).
 
 The observations given to the planner can be delayed, noisy or dropped (``--obs-*`` options, see
 ``src/wmdelay/perturb.py``), and ``--replan-every`` makes the agent replan during the episode. Without these
@@ -12,6 +14,7 @@ continued with ``--resume``: finished episodes are skipped and the summary cover
 Examples:
     python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1 --resume
     python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --episodes 10 --seed 1 --resume
+    python scripts/run_baseline.py --config configs/wall_dreamerv3.yaml --checkpoint <train run>/model.pt --resume
 """
 
 from __future__ import annotations
@@ -31,7 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from wmdelay.checkpoint import load_completed, remaining_episodes, run_name  # noqa: E402
-from wmdelay.chunking import patch_planner_cost_function  # noqa: E402
+from wmdelay.chunking import patch_planner_cost, patch_planner_cost_function  # noqa: E402
 from wmdelay.config import build_run_config, episode_seed, load_yaml, save_yaml  # noqa: E402
 from wmdelay.perturb import (  # noqa: E402
     ObservationChannel,
@@ -68,6 +71,14 @@ def parse_args() -> argparse.Namespace:
         "--jepa-wms-dir",
         default=os.environ.get("JEPA_WMS_DIR", str(REPO_ROOT.parent / "jepa-wms")),
         help="path to the facebookresearch/jepa-wms checkout",
+    )
+    g = p.add_argument_group("DreamerV3 (configs/wall_dreamerv3.yaml)")
+    g.add_argument("--checkpoint", help="model.pt written by scripts/train_dreamer_wall.py (overrides the config)")
+    g.add_argument("--planning-objective", help="DreamerV3 planning cost: goal_posterior or feat_l2")
+    g.add_argument(
+        "--dreamer-dir",
+        default=os.environ.get("DREAMERV3_DIR", str(REPO_ROOT.parent / "dreamerv3-torch")),
+        help="path to the dreamerv3-torch checkout",
     )
     p.add_argument(
         "--cem-chunk-size",
@@ -152,6 +163,30 @@ def main() -> None:
         sys.exit(f"Invalid observation perturbation: {e}")
     run_cfg["obs_perturbation"] = perturbation.to_dict()
     tag = run_tag(perturbation, run_cfg.get("replan_every"))
+    model_type = run_cfg.get("model_type", "jepa_wms")
+    if model_type not in ("jepa_wms", "dreamerv3"):
+        sys.exit(f"Unknown model_type {model_type!r} in {args.config}")
+    dreamer_ckpt = None
+    if model_type == "dreamerv3":
+        from wmdelay.dreamer_wm import file_sha256  # needs torch, which the planning environment has
+
+        if args.checkpoint:
+            run_cfg["checkpoint"] = args.checkpoint
+        if args.planning_objective:
+            run_cfg["planning_objective"] = args.planning_objective
+        dreamer_ckpt = Path(run_cfg.get("checkpoint") or "")
+        if not dreamer_ckpt.is_absolute():
+            dreamer_ckpt = REPO_ROOT / dreamer_ckpt
+        if not dreamer_ckpt.is_file():
+            sys.exit(f"DreamerV3 checkpoint not found: {dreamer_ckpt} (train it, then pass --checkpoint)")
+        # Recorded in eval_config.yaml, so --resume refuses to mix episodes of two checkpoints or objectives.
+        run_cfg["overrides"] = {
+            **(run_cfg.get("overrides") or {}),
+            "dreamerv3": {
+                "checkpoint_sha256": file_sha256(dreamer_ckpt),
+                "planning_objective": run_cfg.get("planning_objective", "goal_posterior"),
+            },
+        }
     if args.smoke:
         run_cfg["episodes"] = 1
         run_cfg.setdefault("overrides", {})
@@ -208,12 +243,13 @@ def main() -> None:
     if not torch.cuda.is_available():
         sys.exit("No CUDA GPU found. On Colab: Runtime > Change runtime type > GPU. On Kaggle: Accelerator > GPU.")
 
-    import hubconf
     from evals.simu_env_planning.envs.init import make_env
     from evals.simu_env_planning.planning.common.parser import parse_cfg
     from evals.simu_env_planning.planning.gc_agent import GC_Agent
     from evals.simu_env_planning.planning.plan_evaluator import PlanEvaluator
     from evals.simu_env_planning.planning.utils import set_seed
+
+    model_meta: dict = {}  # DreamerV3 checkpoint metadata (training step), filled when the model is loaded
 
     def write_summary(results: list[EpisodeResult], load_time: float) -> dict:
         summary = summarize(results) | {
@@ -235,6 +271,14 @@ def main() -> None:
             "jepa_wms_commit": _git_commit(jepa_dir),
             "wm_delay_robustness_commit": _git_commit(REPO_ROOT),
         }
+        if model_type == "dreamerv3":
+            summary |= {
+                "model_checkpoint": str(dreamer_ckpt),
+                "model_sha256": eval_cfg["dreamerv3"]["checkpoint_sha256"],
+                "model_train_step": model_meta.get("step"),
+                "planning_objective": eval_cfg["dreamerv3"]["planning_objective"],
+                "dreamerv3_torch_commit": _git_commit(Path(args.dreamer_dir)),
+            }
         _write_json(summary, summary_path)
         return summary
 
@@ -250,9 +294,19 @@ def main() -> None:
     torch.backends.cudnn.benchmark = True
 
     t0 = time.time()
-    model, preprocessor = hubconf._load_model_with_config(
-        str(eval_cfg_path), model_name=run_cfg["model_name"], device="cuda:0", pretrained=True
-    )
+    if model_type == "dreamerv3":
+        from wmdelay.dreamer_wm import load_planning_model
+
+        model, preprocessor, meta = load_planning_model(
+            dreamer_ckpt, "cuda:0", eval_cfg["dreamerv3"]["planning_objective"], args.dreamer_dir
+        )
+        model_meta.update(meta)
+    else:
+        import hubconf
+
+        model, preprocessor = hubconf._load_model_with_config(
+            str(eval_cfg_path), model_name=run_cfg["model_name"], device="cuda:0", pretrained=True
+        )
     load_time = time.time() - t0
     log.info("Model loaded in %.1fs", load_time)
 
@@ -267,7 +321,10 @@ def main() -> None:
     cfg.local_seed = cfg.meta.seed
     make_env(cfg)  # sets max_episode_steps / action dims on cfg, as upstream does
     agent = GC_Agent(cfg, model, dset=None, preprocessor=preprocessor)
-    patch_planner_cost_function(agent.planner, args.cem_chunk_size)
+    if model_type == "dreamerv3":
+        patch_planner_cost(agent.planner, model.planning_cost, args.cem_chunk_size)
+    else:
+        patch_planner_cost_function(agent.planner, args.cem_chunk_size)
     # The planner sees the world through this channel; goals and success checks use the true simulator.
     # With no perturbation the channel passes observations through unchanged.
     env = PerturbedObservationEnv(make_env(cfg), ObservationChannel(perturbation))
