@@ -83,7 +83,7 @@ def test_preprocessor_round_trip():
     torch.testing.assert_close(pre.normalize_proprios(torch.tensor([[30.0, 20.0]])), torch.zeros(1, 2))
 
 
-@pytest.mark.parametrize("objective", ["goal_posterior", "feat_l2"])
+@pytest.mark.parametrize("objective", ["goal_posterior", "feat_l2", "proprio_l2"])
 def test_planning_interface(wm, objective):
     model = DreamerPlanningModel(wm, DreamerPreprocessor(STATS), objective)
     feat = TINY.dyn_stoch * TINY.dyn_discrete + TINY.dyn_deter
@@ -100,6 +100,7 @@ def test_planning_interface(wm, objective):
     # Each candidate's cost depends only on its own actions (needed for chunked CEM scoring).
     torch.testing.assert_close(model.planning_cost(actions[:, 2:3], z), cost[2:3])
     assert model.planning_cost(actions[:1], z).shape == (5,)  # last planning step: horizon 1
+    assert model.decode_proprio(model.unroll(z, actions)).shape == (7, 5, TINY.proprio_dim)
 
 
 def test_unroll_starts_from_the_context_feature(wm):

@@ -43,7 +43,9 @@ Last updated: 2026-12-16 (week-3 analysis and week-4 DreamerV3 code, after PR #4
 | 2026-12-16 | - | DreamerV3 protocol approved: offline world model on DINO-WM's Wall data + the same CEM planner (see [section 4](#4-decisions-and-their-reasons)) | - |
 | 2026-12-16 | [#46](https://github.com/redabens/wm-delay-robustness/pull/46) | Week-4 code (issue #39): `train_dreamer_wall.py`, DreamerV3 planning adapter, `configs/wall_dreamerv3*.yaml`, `week4_dreamerv3_wall.ipynb`; training pending | `7f63728` |
 | 2026-12-16 | [#47](https://github.com/redabens/wm-delay-robustness/pull/47) | Week-3 analysis: bootstrap table for the 12 runs, `success_overview.png` (report figure), this section | `75a59a8` |
-| 2026-12-16 | this PR | Week-5 code: delay compensation in imagination (`compensation.py`, `--delay-compensation`), compensated-vs-plain table and figure, `week5_delay_compensation.ipynb`; runs pending | - |
+| 2026-12-16 | [#48](https://github.com/redabens/wm-delay-robustness/pull/48) | Week-5 code: delay compensation in imagination (`compensation.py`, `--delay-compensation`), compensated-vs-plain table and figure, `week5_delay_compensation.ipynb`; runs pending | `8f86cd4` |
+| 2026-12-16 | Kaggle `week4-dreamerv3-wall` v1 | First DreamerV3 run (one T4, 3.56 h, 60,000 steps; validation open-loop position error 6.1 at k = 6, from 39.9): training fine, but planning **0/10** in all 5 runs (validation: `goal_posterior` 0/10, median final distance 36.0; `feat_l2` 0/10, 27.9; test baseline and delays 0, 1, 2, 4 with `feat_l2`: 0/10, about 28). Not reported as a result until diagnosed | - |
+| 2026-12-16 | this PR | DreamerV3 diagnosis: `scripts/diagnose_dreamer_wall.py` (render, posterior, use of actions, model vs simulator, cost ranking), a third cost `proprio_l2`, log of what the planner feeds the model, `week4_dreamerv3_diagnose.ipynb`; run pending | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -312,6 +314,7 @@ remain possible.
 - [#41](https://github.com/redabens/wm-delay-robustness/issues/41) Figure and table, success rate vs delay, DINO-WM vs DreamerV3.
 - Fallback: if training does not fit a free GPU, the three issues move to Bonus and the missing comparison is stated as a limitation.
 - Protocol (approved 2026-12-16): world model trained offline, without rewards, on DINO-WM's `wall_single` dataset (gated on Hugging Face: needs `HF_TOKEN`), then the same CEM planner as DINO-WM. 60,000 steps of batches of 64 sequences of 8 model steps; about 1.2 s per step on 4 CPU cores, GPU speed to be measured by the notebook's smoke test. Notebook: [`notebooks/week4_dreamerv3_wall.ipynb`](../notebooks/week4_dreamerv3_wall.ipynb) (training, then #39 and #40). Weights (`model.pt`, about 96 MB) are not versioned in git.
+- First run (2026-12-16, Kaggle, 3.6 GPU hours): training complete, planning 0/10 everywhere. Being diagnosed with [`notebooks/week4_dreamerv3_diagnose.ipynb`](../notebooks/week4_dreamerv3_diagnose.ipynb) on the same trained model (about 25 min of GPU) before any fix or new run.
 
 ### Week 5: delay compensation (code in this PR)
 
