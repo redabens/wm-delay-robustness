@@ -48,7 +48,10 @@ Last updated: 2026-12-16 (latent drift code for issue #19, after PR #50; Drive l
 | 2026-12-16 | [#49](https://github.com/redabens/wm-delay-robustness/pull/49) | DreamerV3 diagnosis: `scripts/diagnose_dreamer_wall.py` (dataset step, render, posterior, use of actions, model vs simulator, cost ranking), a third cost `proprio_l2`, log of what the planner feeds the model, `week4_dreamerv3_diagnose.ipynb` | `d991366` |
 | 2026-12-16 | Kaggle `week4-dreamerv3-diagnose` v1 | Diagnosis of the first run's model: frames and planner inputs correct, the model uses the actions, `goal_posterior` and `feat_l2` barely rank plans by real distance, `proprio_l2` does; validation with `proprio_l2` 1/10 (median 10.35) | code: PR #49 branch |
 | 2026-12-16 | Kaggle `week4-dreamerv3-step-check` v1 | Dataset step 0.68 x action vs simulator 2 x action; the 10 test episodes with `proprio_l2`: 1/10 without replanning, 1, 0, 2, 0 out of 10 at delays 0, 1, 2, 4 (see [W4](#w4-dreamerv3-baseline)) | code `211ce80` |
-| 2026-12-16 | [#50](https://github.com/redabens/wm-delay-robustness/pull/50) | Week-4 results in git (training logs, diagnosis, 6 `proprio_l2` runs), DreamerV3 in the delay table and figures (issues #39-#41), dataset step written as a limitation | - |
+| 2026-12-16 | [#50](https://github.com/redabens/wm-delay-robustness/pull/50) | Week-4 results in git (training logs, diagnosis, 6 `proprio_l2` runs), DreamerV3 in the delay table and figures (issues #39-#41), dataset step written as a limitation | `82f72ff` |
+| 2026-12-16 | Kaggle `week5-delay-compensation` v1 | Week-5 compensated runs, DINO-WM and JEPA-WM at delays 4 and 2 (delay 1 in v2: 15 GPU hours left this week, and the 6 runs would take about 11 h 30, close to the 12 h session limit) | code `82f72ff` |
+| 2026-12-16 | - | Replanning on surprise approved (plan in thread "Tester les corrections du retard"): threshold from validation episodes, delay 4 and noise 75 first | - |
+| 2026-12-16 | [#51](https://github.com/redabens/wm-delay-robustness/pull/51) | Week-5b code: replan when the prediction and the received observation disagree (`surprise.py`, `--replan-on-surprise`, `surprise_threshold.py`), `week5b_replan_on_surprise.ipynb`; runs pending | `da34cb7` |
 | 2026-12-16 | issues [#14](https://github.com/redabens/wm-delay-robustness/issues/14), [#15](https://github.com/redabens/wm-delay-robustness/issues/15), [#17](https://github.com/redabens/wm-delay-robustness/issues/17) | Closed: their work was merged in #42, #44, #45, #47 and #50 | - |
 | 2026-12-16 | this PR | Latent drift against delay (issue #19): `src/wmdelay/drift.py`, `measure_drift.py`, `plot_drift.py`, `week4_latent_drift.ipynb`; run pending | - |
 
@@ -254,6 +257,8 @@ Findings to report:
 | Diagnose DreamerV3's 0/10 before any fix or new training | One trained model, about 25 GPU minutes, separates data, model and cost problems | thread "Entraîner DreamerV3 sur Wall", 2026-12-16 |
 | DreamerV3 test episodes planned with `proprio_l2` (third cost, added by the diagnosis) | Only cost whose ranking follows the real distance (Spearman 0.72 vs 0.24 and 0.34). Chosen from the cost-ranking check on `wall_single` validation windows, not from the test episodes; on the 10 validation episodes it gives 1/10 | same thread |
 | Keep the dataset/simulator step mismatch as is, as a written limitation, and report DreamerV3 at 1/10 | Fixing it means retraining or rescaling actions for every model, outside the 6-week plan; the protocol is the same for the three models | same thread, 2026-12-16 |
+| Second week-5 correction = replan early when the 1-step prediction and the received observation disagree, on top of replanning every 2 actions | Only adds plans, so it cannot plan from older states than the plain runs; the check compares two states of the same past step, so it stays valid under a known delay; the extra plans also measure the cost | thread "Tester les corrections du retard", 2026-12-16 |
+| Surprise threshold = 75th percentile of the distances on 5 clean validation episodes (seed 101), one per model | Fixed before any test run, so the 10 test episodes play no part in it; about a quarter of clean checks would trigger, which keeps the extra GPU time moderate | same thread |
 
 ## 5. Bugs and caveats found along the way
 
@@ -387,7 +392,20 @@ remain possible.
 
 - Same seed, episodes and replanning as the plain runs (W2, W3); each compensated run is paired with the plain run at the same delay. Delay 0 needs no run (identical by construction).
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
-- Then, optionally: replan when the model's prediction and the new image disagree.
+- Then, optionally: replan when the model's prediction and the new image disagree (week 5b below).
+
+### Week 5b: replanning on surprise (approved 2026-12-16, code in this PR)
+
+| Model | Setting | Trigger | Episodes | Status |
+|-------|---------|---------|----------|--------|
+| DINO-WM, JEPA-WM | clean, validation seed 101 | `log` (calibration: records only) | 5 | pending |
+| DINO-WM, JEPA-WM | delay 4 | on, 75th percentile of the calibration | 10 | pending |
+| DINO-WM, JEPA-WM | pixel noise 75 | same | 10 | pending |
+| DINO-WM, JEPA-WM | clean | same | 10 | optional |
+
+- Paired with the plain `replan2` runs at the same setting (W2, W3); `plan_calls` per episode measures the cost (3 without surprise).
+- Notebook: [`notebooks/week5b_replan_on_surprise.ipynb`](../notebooks/week5b_replan_on_surprise.ipynb), Kaggle T4 x2, in two versions: calibration + delay 4 (about 6 to 9 h), then noise 75 (4 to 7 h 30). Next week's GPU quota.
+- Expected limits: the check compares the latest observation, which is `K` steps old under delay `K` (at delay 4 it shows only 1 step of the plan's first action); pixel noise also raises the distance and may cause plans that are not needed; 5 calibration episodes give 15 distances per model, so the threshold is coarse.
 
 ## 8. Limitations to state in the report
 
@@ -401,6 +419,7 @@ remain possible.
 - On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
 - With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
 - The delay compensation knows the delay and the executed actions exactly, and on Wall the dot's displacement is the sum of its actions; real systems have uncertain delays and less simple dynamics.
+- The delay compensation and the surprise check roll the *learned* model forward. Trained on `wall_single` (about 0.68 x action per step) and run in the simulator (2 x action), the models may catch up only part of the real displacement, and their 1-step predictions are off by the same mismatch; the surprise threshold is measured in the simulator, so it includes this error.
 - DreamerV3 plans poorly on Wall (1/10 without delay), so its delay sweep says nothing about a reconstruction model's robustness to delay; it is a single training run with default settings, not a tuned baseline.
 - The Wall dataset (`wall_single`) moves the dot by about 0.68 x the action per step, the simulator by 2 x the action. Every model trained on it plans in a simulator whose dynamics differ from its training data; the protocol is the same for all three models, and the mismatch is not corrected.
 - DreamerV3 sees 64 x 64 images (its usual resolution) where DINO-WM and JEPA-WM see 224 x 224, is trained by us with one seed and the default dreamerv3-torch settings (no tuning), and plans with a cost adapted to an RSSM (chosen on validation episodes), not DINO-WM's exact objective.
