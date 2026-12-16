@@ -1,0 +1,71 @@
+{
+  "complete": true,
+  "steps": 60000,
+  "train_steps": 60000,
+  "train_hours": 3.563,
+  "session_hours": 3.638,
+  "seconds_per_step": 0.2138,
+  "parameters": 23967621,
+  "sessions": [
+    {
+      "started": "2026-12-16T12:09:49+00:00",
+      "platform": "kaggle",
+      "gpu": "Tesla T4",
+      "start_step": 0,
+      "ended": "2026-12-16T15:44:09+00:00",
+      "end_step": 60000,
+      "wall_hours": 3.638
+    }
+  ],
+  "last_validation": {
+    "step": 60000,
+    "train_hours": 3.5634,
+    "val_loss": 4.1500595808029175,
+    "val_image_loss": 0.5785419046878815,
+    "val_proprio_loss": 0.06114312261343002,
+    "val_kl": 5.745328426361084,
+    "val_dyn_loss": 5.850624322891235,
+    "val_rep_loss": 5.850624322891235,
+    "openloop_err_k1": 4.761758804321289,
+    "openloop_err_k2": 5.021031379699707,
+    "openloop_err_k3": 5.166090965270996,
+    "openloop_err_k4": 5.418805122375488,
+    "openloop_err_k5": 5.760591983795166,
+    "openloop_err_k6": 6.07895040512085,
+    "openloop_err_k7": 6.358157157897949
+  },
+  "render_check": {
+    "sim_shape": [
+      3,
+      65,
+      65
+    ],
+    "data_shape": [
+      3,
+      224,
+      224
+    ],
+    "env_wall_x": 32.0,
+    "env_door_y": 30.0,
+    "data_wall_x": [
+      32.0
+    ],
+    "data_door_y": [
+      30.0
+    ]
+  },
+  "data": {
+    "data_dir": "/tmp/jepa_data/wall_single",
+    "states_sha256": "4fd7e0b44dcd37e5adcc32a7f8f310cd0d9bc224cad1c150fe146240d0d6f004",
+    "actions_sha256": "c9620d6d5029f50b452d31fd04add070591379269903f67f7a4a38c24f718b07",
+    "trajectories": 1920,
+    "frames_per_trajectory": 50,
+    "train_trajectories": 1728,
+    "val_trajectories": 192
+  },
+  "model_sha256": "c624e9fbf3932bc9ba3050d23a532a21c416d87feeafc1fbf252d14baf450efe",
+  "torch": "2.7.0+cu126",
+  "python": "3.10.22",
+  "wm_delay_robustness_commit": "75a59a87d621ab996edf9952f2cd846aade99df2",
+  "dreamerv3_torch_commit": "6ef8646d807cd10ce0c88e10a7e943211e7fc44c"
+}

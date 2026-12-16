@@ -26,7 +26,7 @@ from wmdelay.bootstrap import (
 from wmdelay.checkpoint import dedupe_episodes
 from wmdelay.results import EpisodeResult, read_results
 
-MODEL_LABELS = {"dino_wm_wall": "DINO-WM", "jepa_wm_wall": "JEPA-WM"}
+MODEL_LABELS = {"dino_wm_wall": "DINO-WM", "jepa_wm_wall": "JEPA-WM", "dreamerv3_wall": "DreamerV3"}
 
 
 @dataclass(frozen=True)

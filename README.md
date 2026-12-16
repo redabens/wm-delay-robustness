@@ -19,7 +19,7 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
 | 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
 | 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
-| 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | code ready, training pending, see [week 4](#week-4-dreamerv3-baseline) |
+| 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
 | 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | code ready, runs pending, see [week 5](#week-5-catching-up-on-the-delay-in-imagination) |
 | 5+ | Latent drift, replanning when prediction and image disagree | planned |
 
@@ -177,7 +177,10 @@ a noise run exists.
 
 ### Week-3 results
 
-![Success rate vs. observation delay and pixel noise, DINO-WM and JEPA-WM](figures/success_overview.png)
+![Success rate vs. observation delay and pixel noise, DINO-WM, JEPA-WM and DreamerV3](figures/success_overview.png)
+
+The DreamerV3 line (delay panel only) is discussed in the [week-4 results](#week-4-results); its rows are not
+repeated in this table.
 
 | Model | Delay | Pixel noise σ | Success [95% CI] | Δ success vs. clean [95% CI] | Median final distance [95% CI] |
 |-------|-------|---------------|------------------|------------------------------|--------------------------------|
@@ -236,7 +239,8 @@ a Hugging Face read token in *Secrets* as `HF_TOKEN`) with *Save & Run All*. It 
 delay sweep 0, 1, 2, 4 with replanning every 2 actions (#40). The first run planned 0/10 everywhere;
 [`notebooks/week4_dreamerv3_diagnose.ipynb`](notebooks/week4_dreamerv3_diagnose.ipynb) and
 `scripts/diagnose_dreamer_wall.py` check, on that trained model, whether the cause is the frames, the model's use of
-the actions or the planning cost. From a shell:
+the actions or the planning cost, and plan the test episodes again with the cost the diagnosis supports
+(`proprio_l2`). From a shell:
 
 ```bash
 WITH_DREAMERV3=1 bash wm-delay-robustness/scripts/setup_env.sh && source jepa_env.sh
@@ -247,7 +251,51 @@ $PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/con
     --checkpoint wm-delay-robustness/results/dreamerv3_wall_train_seed1/model.pt --resume --replan-every 2 --obs-delay 4
 ```
 
-GPU time and platform of the training run: *to be filled in after the run* (from `train_summary.json`).
+### Week-4 results
+
+**Training** ([`results/dreamerv3_wall_train_seed1/`](results/dreamerv3_wall_train_seed1/train_summary.json)): one
+Kaggle T4, 60,000 steps in 3.56 GPU hours (0.21 s per step), 24.0M parameters, seed 1. Final validation loss 4.15;
+the dot position imagined 1 and 6 steps ahead is off by 4.8 and 6.1 units (39.9 before training). Weights
+(`model.pt`, SHA-256 `c624e9fb...`) stay on Kaggle, not in git.
+
+![DreamerV3 training and validation loss, and the imagined position error 6 steps ahead](results/dreamerv3_wall_train_seed1/training_curve.png)
+
+**Planning** with the `proprio_l2` cost (distance between the dot position decoded from the imagined state and the
+one decoded from the goal), seed 1, the same 10 test episodes, planner and observation channel as DINO-WM:
+
+| Model | Delay | Success [95% CI] | Δ success vs. delay 0 [95% CI] | Median final distance [95% CI] |
+|-------|-------|------------------|--------------------------------|--------------------------------|
+| DreamerV3 | 0 | 1/10 [0.0, 0.3] | reference | 8.53 [5.00, 20.90] |
+| DreamerV3 | 1 | 0/10 [0.0, 0.0] | -0.1 [-0.3, +0.0] | 11.20 [8.35, 17.81] |
+| DreamerV3 | 2 | 2/10 [0.0, 0.5] | +0.1 [-0.2, +0.4] | 11.50 [7.57, 17.88] |
+| DreamerV3 | 4 | 0/10 [0.0, 0.0] | -0.1 [-0.3, +0.0] | 7.39 [5.52, 18.21] |
+
+Without replanning (one plan per episode, like the week-1 baseline) DreamerV3 also reaches 1/10 (median 15.58), and
+1/10 on the 10 validation episodes (seed 101, median 10.35). The delay curve is in the
+[overview figure](figures/success_overview.png) and in
+[`figures/success_vs_delay.png`](figures/success_vs_delay.png).
+
+Observations (one seed, 10 episodes):
+- **DreamerV3, trained this way, is a weak planner on Wall**: 1/10 without delay against 8/10 for DINO-WM and 9/10
+  for JEPA-WM, and its median final distance (8.5) is about twice the 4.5 success radius. With so few successes the
+  delay sweep cannot show a delay effect: no paired interval separates a delay from delay 0. This is far from the
+  1.00 that DINO-WM's paper reports for its own DreamerV3 baseline on Wall; we did not tune training or planning.
+- **What the diagnosis rules out** ([`results/dreamerv3_wall_diagnosis_seed1/diagnosis.json`](results/dreamerv3_wall_diagnosis_seed1/diagnosis.json)):
+  the frames are right (a dataset frame and the simulator drawn at the same state differ by 2e-6 on average), the
+  planner feeds the model what it was trained on, and the model uses the actions (dot position error after 7
+  imagined steps: 6.3 with the true actions, 14.6 with zero actions, 18.4 with shuffled ones).
+- **What it found**: the first two costs barely rank plans by their real final distance (mean Spearman correlation
+  0.24 for `goal_posterior`, 0.34 for `feat_l2`, over 32 windows of 300 candidates), which explains the 0/10 of the
+  first run. `proprio_l2` ranks them much better (0.72) and is used above. The remaining limit is precision: from a
+  single frame the model places the dot 2.2 (simulator frame) to 4.6 units (dataset frame) from its true position,
+  and 4.5 to 6.3 units after 1 to 7 imagined steps, about the size of the 4.5 success radius.
+- **Limitation, the dataset's step**: in DINO-WM's `wall_single` data the dot moves by about 0.68 x the stored
+  action per step, whereas the simulator moves it by 2 x the action (least squares over 192 validation
+  trajectories; replaying the dataset's actions in the simulator drifts 1.0 unit after 1 step and 10.4 after 30).
+  jepa-wms points its Wall training at this same `wall_single` folder, so a model trained on it learns the dataset's
+  dynamics and then plans in the simulator's. DINO-WM and JEPA-WM still reach 8/10 and 9/10 under the same
+  protocol, so the mismatch does not explain DreamerV3's 1/10 on its own. It is upstream and not corrected here (no
+  retraining, no rescaling of the actions); the report states it as a limitation.
 
 ## Week 5: catching up on the delay in imagination
 
