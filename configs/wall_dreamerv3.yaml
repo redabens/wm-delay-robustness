@@ -1,0 +1,16 @@
+# Week 4: DreamerV3 world model (pixel reconstruction, trained offline by scripts/train_dreamer_wall.py on DINO-WM's
+# Wall dataset) planning on Wall with the same CEM planner and episodes as configs/wall_dino_wm_baseline.yaml
+# (horizon 6, 300 samples, 30 iterations, 10 elites). The upstream config supplies the planner, task and episode
+# settings; its model_kwargs are not used. Paths in `upstream_config` are relative to the jepa-wms checkout.
+model_name: dreamerv3_wall
+model_type: dreamerv3
+env: wall
+upstream_config: configs/evals/simu_env_planning/wall/dino-wm/wall_L2_cem_sourcerandstate_H6_nas6_ctxt2_r224_alpha0.1_ep96_decode.yaml
+# model.pt of the training run (relative to this repository, or absolute); --checkpoint overrides it.
+checkpoint: results/dreamerv3_wall_train_seed1/model.pt
+# Planning cost (src/wmdelay/dreamer_wm.py): goal_posterior (default) or feat_l2. --planning-objective overrides it.
+planning_objective: goal_posterior
+seed: 1
+episodes: 10
+# Extra dotted-key overrides applied on top of the upstream config (optional).
+overrides: {}

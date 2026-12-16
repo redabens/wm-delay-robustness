@@ -1,0 +1,11 @@
+# DreamerV3 world model trained offline on DINO-WM's Wall dataset (wall_single), without rewards, as DINO-WM's
+# DreamerV3 baseline. Used by scripts/train_dreamer_wall.py. Missing keys take the defaults of
+# src/wmdelay/dreamer_data.py (DreamerWallConfig); model sizes and loss scales are the dreamerv3-torch defaults.
+frameskip: 5        # 1 world-model step = 5 simulator steps, as DINO-WM on Wall
+seq_len: 8          # model steps per training sequence
+image_size: 64
+batch_size: 64      # sequences per batch (64 x 8 = 512 frames)
+lr: 1.0e-4
+precision: 32
+train_steps: 60000
+seed: 1
