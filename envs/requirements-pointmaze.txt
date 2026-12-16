@@ -1,0 +1,4 @@
+# Extra packages for jepa-wms' PointMaze environment (installed by setup_env.sh with WITH_POINTMAZE=1).
+# D4RL is installed separately, from a pinned commit and without its dependencies.
+mujoco-py>=2.1,<2.2
+cython<3

@@ -91,3 +91,42 @@ def test_make_figures_skips_compensation_without_compensated_runs(tmp_path, writ
     subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True)
     assert not (results / "week5_compensation.csv").exists()
     assert not (tmp_path / "fig" / "compensation_vs_delay.png").exists()
+
+
+def _make_figures(tmp_path, results, *extra):
+    return subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts/make_figures.py"),
+            "--results",
+            str(results),
+            "--figures",
+            str(tmp_path / "fig"),
+            "--n-resamples",
+            "200",
+            *extra,
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+
+
+def test_pointmaze_runs_get_their_own_table_and_figure(tmp_path, write_run):
+    results = tmp_path / "results"
+    write_run(results, "dino_wm_wall", 0, 0.0, [True] * 8 + [False] * 2)
+    write_run(results, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    for delay, n_ok in ((0, 6), (1, 5), (2, 4), (4, 2)):
+        write_run(results, "dino_wm_pointmaze", delay, 0.0, [True] * n_ok + [False] * (10 - n_ok), env="pointmaze")
+    out = _make_figures(tmp_path, results, "--env", "pointmaze")
+    assert (results / "pointmaze_summary.csv").exists()
+    assert not (results / "week3_summary.csv").exists()
+    assert (tmp_path / "fig" / "pointmaze_success_vs_delay.png").stat().st_size > 0
+    assert not (tmp_path / "fig" / "success_vs_delay.png").exists()
+    assert "| DINO-WM | 4 | 0 | 2/10" in out
+    assert "3/10" not in out  # the Wall run is left out
+
+    # The default (Wall) run leaves the PointMaze runs out of the week-3 table.
+    out = _make_figures(tmp_path, results)
+    assert "| DINO-WM | 4 | 0 | 3/10" in out
+    assert "2/10" not in out

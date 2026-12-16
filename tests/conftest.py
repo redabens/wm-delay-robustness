@@ -17,6 +17,7 @@ def _write_run(
     seed_offset: int = 1,
     gpu: str = "Tesla T4",
     compensation: str = "none",
+    env: str = "wall",
 ) -> Path:
     comp = "" if compensation == "none" else f"_comp{compensation}"
     run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}{comp}_seed1_ep{len(successes)}"
@@ -25,7 +26,7 @@ def _write_run(
         EpisodeResult(
             run_id=run_id,
             model=model,
-            env="wall",
+            env=env,
             seed=1,
             episode=i,
             episode_seed=i + seed_offset,

@@ -21,6 +21,7 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
 | 4 | Latent drift against delay on Wall ([#19](https://github.com/redabens/wm-delay-robustness/issues/19)) | code ready, run pending, see [latent drift](#week-4-latent-drift-against-delay) |
+| 4 | Second environment: DINO-WM on PointMaze, clean baseline and delay sweep ([#20](https://github.com/redabens/wm-delay-robustness/issues/20), [#21](https://github.com/redabens/wm-delay-robustness/issues/21)) | code ready, runs pending, see [PointMaze](#week-4-pointmaze-the-second-environment) |
 | 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | code ready, runs pending, see [week 5](#week-5-catching-up-on-the-delay-in-imagination) |
 | 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | code ready, runs pending, see [week 5b](#week-5b-replanning-when-prediction-and-image-disagree) |
 
@@ -325,6 +326,32 @@ python scripts/plot_drift.py      # CPU: figures/latent_drift_vs_delay.png and t
 
 Kaggle entry point: [`notebooks/week4_latent_drift.ipynb`](notebooks/week4_latent_drift.ipynb). Results will be
 added here once the run is done.
+
+## Week 4: PointMaze, the second environment
+
+Does the delay result hold outside Wall? Pretrained DINO-WM plans on PointMaze (D4RL `maze2d-umaze`, a point mass
+in a U-shaped MuJoCo maze) with the same CEM planner, seed and number of episodes
+([`configs/pointmaze_dino_wm_baseline.yaml`](configs/pointmaze_dino_wm_baseline.yaml)): a clean baseline without
+replanning (issue #20), then delays 0, 1, 2, 4 with replanning every 2 actions (issue #21). An episode succeeds
+when the point ends within 0.5 of the goal (jepa-wms `eval_state`; the maze is about 3 x 3 units).
+
+**Install.** PointMaze needs MuJoCo 2.1 through mujoco-py and D4RL, which the Wall setup leaves out.
+`WITH_POINTMAZE=1 bash scripts/setup_env.sh` adds them: the OpenGL headers (apt), the MuJoCo 2.1.0 binaries,
+mujoco-py compiled once for CPU rendering with OSMesa (`MUJOCO_PY_FORCE_CPU=1`), and D4RL from a pinned commit
+without its dependencies. mujoco-py fails to import with NumPy 2, so this environment is resolved with
+[`envs/constraints-pointmaze.txt`](envs/constraints-pointmaze.txt) (NumPy < 2, opencv-python < 4.12). The install
+and a 20-step rollout with 224 x 224 renders were checked on Linux without a GPU; the planning runs are not done yet.
+
+```bash
+WITH_POINTMAZE=1 bash scripts/setup_env.sh && source ../jepa_env.sh
+python scripts/run_baseline.py --config configs/pointmaze_dino_wm_baseline.yaml --resume            # issue #20
+python scripts/run_baseline.py --config configs/pointmaze_dino_wm_baseline.yaml --replan-every 2 --obs-delay 4 --resume
+python scripts/make_figures.py --env pointmaze   # results/pointmaze_summary.csv, figures/pointmaze_success_vs_delay.png
+```
+
+Colab or Kaggle entry point: [`notebooks/week4_pointmaze.ipynb`](notebooks/week4_pointmaze.ipynb) (results on
+Google Drive on Colab, `--resume` after a disconnection). `make_figures.py` keeps Wall runs by default, so the
+week-3 table and figures are unchanged when PointMaze runs sit in the same `results/` folder.
 
 ## Week 5: catching up on the delay in imagination
 

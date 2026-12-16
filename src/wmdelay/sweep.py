@@ -26,7 +26,13 @@ from wmdelay.bootstrap import (
 from wmdelay.checkpoint import dedupe_episodes
 from wmdelay.results import EpisodeResult, read_results
 
-MODEL_LABELS = {"dino_wm_wall": "DINO-WM", "jepa_wm_wall": "JEPA-WM", "dreamerv3_wall": "DreamerV3"}
+MODEL_LABELS = {
+    "dino_wm_wall": "DINO-WM",
+    "jepa_wm_wall": "JEPA-WM",
+    "dreamerv3_wall": "DreamerV3",
+    "dino_wm_pointmaze": "DINO-WM",
+    "jepa_wm_pointmaze": "JEPA-WM",
+}
 
 
 @dataclass(frozen=True)
@@ -43,6 +49,7 @@ class Run:
     gpu: str = ""  # GPU of the latest session (summary.json); "" if not recorded
     compensation: str = "none"  # delay compensation (wmdelay.compensation); "none" for runs before week 5
     replan_trigger: str = "none"  # replanning on surprise (wmdelay.surprise); "none" for runs without it
+    env: str = "wall"  # environment of the episodes (episodes.csv "env" column)
 
     @property
     def key(self) -> tuple[str, int, float]:
@@ -79,6 +86,7 @@ def load_run(run_dir: str | Path) -> Run | None:
         gpu=str(summary.get("gpu", "")),
         compensation=str(summary.get("delay_compensation", "none")),
         replan_trigger=str(summary.get("replan_trigger", "none")),
+        env=episodes[0].env,
     )
 
 
@@ -89,11 +97,12 @@ def select_runs(
     episodes: int | None = None,
     compensation: str = "none",
     replan_trigger: str = "none",
+    env: str | None = "wall",
 ) -> dict[tuple[str, int, float], Run]:
     """Runs of the delay and pixel-noise sweeps (no proprio noise, no drops), keyed by (model, delay, noise).
 
     Only runs with the given delay compensation and replanning trigger are kept (default: none for both, the
-    week-2/3 runs).
+    week-2/3 runs), and only runs on ``env`` (default: Wall; ``None`` keeps every environment).
     Raises ``ValueError`` if two runs have the same key, so a duplicate is never silently dropped.
     """
     out: dict[tuple[str, int, float], Run] = {}
@@ -101,6 +110,8 @@ def select_runs(
         if run.replan_every != replan_every or run.seed != seed or run.proprio_noise or run.drop_prob:
             continue
         if run.compensation != compensation or run.replan_trigger != replan_trigger:
+            continue
+        if env is not None and run.env != env:
             continue
         if episodes is not None and len(run.episodes) != episodes:
             continue
