@@ -17,7 +17,7 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 |------|------|--------|
 | 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
 | 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
-| 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | code ready, runs pending, see [week 3](#week-3-reduced-grid) |
+| 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
 | 4+ | Latent drift, corrections, DreamerV3 comparison | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
@@ -167,9 +167,14 @@ python scripts/make_figures.py   # reads results/, writes results/week3_summary.
 ```
 
 The script keeps every finished run with replanning every 2 actions and seed 1 (`--replan-every`, `--seed` to
-change), and prints the Markdown table below. The noise figure is written once a noise run exists.
+change), and prints the Markdown table below. It writes three figures: `success_overview.png` (success rate
+against delay and against noise, side by side, for the report), and `success_vs_delay.png` and
+`success_vs_noise.png` (success rate and median final distance for each sweep). The noise figures are written once
+a noise run exists.
 
-![Success rate and median final distance vs. observation delay](figures/success_vs_delay.png)
+### Week-3 results
+
+![Success rate vs. observation delay and pixel noise, DINO-WM and JEPA-WM](figures/success_overview.png)
 
 | Model | Delay | Pixel noise σ | Success [95% CI] | Δ success vs. clean [95% CI] | Median final distance [95% CI] |
 |-------|-------|---------------|------------------|------------------------------|--------------------------------|
@@ -177,12 +182,25 @@ change), and prints the Markdown table below. The noise figure is written once a
 | DINO-WM | 1 | 0 | 8/10 [0.5, 1.0] | +0.0 [+0.0, +0.0] | 2.33 [1.44, 25.19] |
 | DINO-WM | 2 | 0 | 6/10 [0.3, 0.9] | -0.2 [-0.5, +0.0] | 4.05 [2.06, 27.11] |
 | DINO-WM | 4 | 0 | 3/10 [0.0, 0.6] | -0.5 [-0.9, -0.1] | 5.13 [3.82, 20.32] |
+| JEPA-WM | 0 | 0 | 9/10 [0.7, 1.0] | reference | 0.37 [0.20, 0.72] |
+| JEPA-WM | 0 | 25 | 9/10 [0.7, 1.0] | +0.0 [+0.0, +0.0] | 1.22 [0.81, 1.89] |
+| JEPA-WM | 0 | 75 | 8/10 [0.5, 1.0] | -0.1 [-0.3, +0.0] | 2.28 [1.61, 14.74] |
+| JEPA-WM | 1 | 0 | 9/10 [0.7, 1.0] | +0.0 [+0.0, +0.0] | 2.07 [1.58, 3.63] |
+| JEPA-WM | 2 | 0 | 5/10 [0.2, 0.8] | -0.4 [-0.7, -0.1] | 4.68 [2.51, 6.04] |
+| JEPA-WM | 4 | 0 | 1/10 [0.0, 0.3] | -0.8 [-1.0, -0.5] | 5.89 [4.91, 8.43] |
 
-So far only DINO-WM's week-2 delay sweep is in this table. Delay 1 succeeds on exactly the same episodes as no
-delay, so its paired interval is zero. The paired interval separates delay 4 from no delay
-(-0.5, interval -0.9 to -0.1) but not delay 2 (-0.2, interval -0.5 to 0.0). The median-distance intervals reach 20
-to 27 because two episodes fail far from the goal in every setting (see week 2); the figure uses a log scale for
-that reason.
+Observations (one seed, 10 episodes):
+- **Delay hurts more than pixel noise.** The paired interval separates delay 4 from the clean run for both models
+  (DINO-WM -0.5 [-0.9, -0.1], JEPA-WM -0.8 [-1.0, -0.5]), and delay 2 for JEPA-WM (-0.4 [-0.7, -0.1]). Delay 1
+  succeeds on exactly the same episodes as no delay for both models, so its paired interval is zero.
+- **Pixel noise** up to σ = 75 costs at most 2 episodes, inside the intervals, but the median final distance grows
+  steadily (DINO-WM 0.62, 1.63, 2.91; JEPA-WM 0.37, 1.22, 2.28): the agent still reaches the goal, less precisely.
+  The clean proprio (see the limitation above) may explain part of this.
+- **JEPA-WM** is better than DINO-WM when clean (9/10, median 0.37) but falls further under delay (1/10 at delay 4,
+  with 8 of 9 failures ending 4.9 to 9.5 units from the goal, just outside the 4.5 radius). With one seed and no
+  paired test between the two models, this crossing is a hint, not a result.
+- The DINO-WM median-distance intervals reach 20 to 27 because two episodes (4 and 5) fail far from the goal in most
+  settings; JEPA-WM's hard episode is episode 3. The distance figures use a log scale for that reason.
 
 ## Running from a shell
 
