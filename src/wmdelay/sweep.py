@@ -41,6 +41,7 @@ class Run:
     drop_prob: float
     episodes: list[EpisodeResult]
     gpu: str = ""  # GPU of the latest session (summary.json); "" if not recorded
+    compensation: str = "none"  # delay compensation (wmdelay.compensation); "none" for runs before week 5
 
     @property
     def key(self) -> tuple[str, int, float]:
@@ -75,19 +76,27 @@ def load_run(run_dir: str | Path) -> Run | None:
         drop_prob=float(pert.get("drop_prob", 0.0)),
         episodes=episodes,
         gpu=str(summary.get("gpu", "")),
+        compensation=str(summary.get("delay_compensation", "none")),
     )
 
 
 def select_runs(
-    runs: Iterable[Run], replan_every: int = 2, seed: int = 1, episodes: int | None = None
+    runs: Iterable[Run],
+    replan_every: int = 2,
+    seed: int = 1,
+    episodes: int | None = None,
+    compensation: str = "none",
 ) -> dict[tuple[str, int, float], Run]:
     """Runs of the delay and pixel-noise sweeps (no proprio noise, no drops), keyed by (model, delay, noise).
 
+    Only runs with the given delay compensation are kept (default: none, the week-2/3 runs).
     Raises ``ValueError`` if two runs have the same key, so a duplicate is never silently dropped.
     """
     out: dict[tuple[str, int, float], Run] = {}
     for run in runs:
         if run.replan_every != replan_every or run.seed != seed or run.proprio_noise or run.drop_prob:
+            continue
+        if run.compensation != compensation:
             continue
         if episodes is not None and len(run.episodes) != episodes:
             continue
@@ -215,6 +224,117 @@ def markdown_table(rows: Sequence[Mapping[str, Any]]) -> str:
             f"| {MODEL_LABELS.get(r['model'], r['model'])} | {r['delay_steps']} | {r['pixel_noise_std']:g} "
             f"| {r['successes']}/{r['episodes']} [{r['success_rate_ci_low']:.1f}, {r['success_rate_ci_high']:.1f}] "
             f"| {diff} "
+            f"| {r['median_end_distance']:.2f} [{r['median_end_distance_ci_low']:.2f}, "
+            f"{r['median_end_distance_ci_high']:.2f}] |"
+        )
+    return "\n".join(lines)
+
+
+def compensation_rows(
+    plain: Mapping[tuple[str, int, float], Run],
+    compensated: Mapping[tuple[str, int, float], Run],
+    n_resamples: int = N_RESAMPLES,
+    level: float = LEVEL,
+    seed: int = SEED,
+) -> list[dict[str, Any]]:
+    """Delay sweep without and with delay compensation (week 5), one row per (model, delay, compensated).
+
+    Only runs without pixel noise are used. Each compensated run is paired with the plain run of the same model and
+    delay (same episodes): ``gain`` is the paired bootstrap difference, compensated minus plain. At delay 0 the
+    compensation has nothing to catch up on, so the plain delay-0 run stands for both curves.
+    """
+    kw = {"n_resamples": n_resamples, "level": level, "seed": seed}
+    rows = []
+    keys = sorted({k for k in plain if k[2] == 0} | {k for k in compensated if k[2] == 0})
+    for model, delay, noise in keys:
+        for is_comp, runs in ((False, plain), (True, compensated)):
+            run = runs.get((model, delay, noise))
+            if run is None and is_comp and delay == 0:
+                run = plain.get((model, delay, noise))  # compensation is a no-op without delay
+            if run is None:
+                continue
+            succ = [float(e.success) for e in run.episodes]
+            dist = [e.end_distance for e in run.episodes]
+            row: dict[str, Any] = {
+                "model": run.model,
+                "delay_steps": delay,
+                "compensated": is_comp,
+                "compensation": run.compensation,
+                "episodes": len(run.episodes),
+                "successes": int(sum(succ)),
+                **bootstrap_ci(succ, success_rate, **kw).as_dict("success_rate"),
+                **bootstrap_ci(dist, median, **kw).as_dict("median_end_distance"),
+            }
+            ref = plain.get((model, delay, noise))
+            if is_comp and ref is not None and ref is not run:
+                _check_same_episodes(run, ref)
+                ref_succ = [float(e.success) for e in ref.episodes]
+                ref_dist = [e.end_distance for e in ref.episodes]
+                row.update(paired_bootstrap_diff(succ, ref_succ, success_rate, **kw).as_dict("success_rate_gain"))
+                row.update(paired_bootstrap_diff(dist, ref_dist, median, **kw).as_dict("median_end_distance_gain"))
+                row["gpu_differs_from_reference"] = bool(run.gpu and ref.gpu and run.gpu != ref.gpu)
+            row["gpu"] = run.gpu
+            row["run_id"] = run.run_id
+            rows.append(row)
+    return rows
+
+
+COMPENSATION_CSV_COLUMNS = [
+    "model",
+    "delay_steps",
+    "compensated",
+    "compensation",
+    "episodes",
+    "successes",
+    "success_rate",
+    "success_rate_ci_low",
+    "success_rate_ci_high",
+    "median_end_distance",
+    "median_end_distance_ci_low",
+    "median_end_distance_ci_high",
+    "success_rate_gain",
+    "success_rate_gain_ci_low",
+    "success_rate_gain_ci_high",
+    "median_end_distance_gain",
+    "median_end_distance_gain_ci_low",
+    "median_end_distance_gain_ci_high",
+    "gpu",
+    "gpu_differs_from_reference",
+    "run_id",
+]
+
+
+def write_compensation_csv(rows: Sequence[Mapping[str, Any]], path: str | Path) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=COMPENSATION_CSV_COLUMNS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: _fmt(row.get(k, "")) for k in COMPENSATION_CSV_COLUMNS})
+    return path
+
+
+def compensation_markdown_table(rows: Sequence[Mapping[str, Any]]) -> str:
+    """README table for week 5: success without and with compensation, and the paired gain."""
+    lines = [
+        "| Model | Delay | Compensation | Success [95% CI] | Gain vs. no compensation [95% CI] "
+        "| Median final distance [95% CI] |",
+        "|-------|-------|--------------|------------------|-----------------------------------|"
+        "--------------------------------|",
+    ]
+    for r in rows:
+        if r["compensated"] and r["delay_steps"] == 0:
+            continue  # same run as the plain delay-0 row
+        gain = ""
+        if "success_rate_gain" in r:
+            low, high = r["success_rate_gain_ci_low"], r["success_rate_gain_ci_high"]
+            gain = f"{r['success_rate_gain']:+.1f} [{low:+.1f}, {high:+.1f}]"
+        lines.append(
+            f"| {MODEL_LABELS.get(r['model'], r['model'])} | {r['delay_steps']} "
+            f"| {r['compensation'] if r['compensated'] else 'none'} "
+            f"| {r['successes']}/{r['episodes']} [{r['success_rate_ci_low']:.1f}, {r['success_rate_ci_high']:.1f}] "
+            f"| {gain} "
             f"| {r['median_end_distance']:.2f} [{r['median_end_distance_ci_low']:.2f}, "
             f"{r['median_end_distance_ci_high']:.2f}] |"
         )

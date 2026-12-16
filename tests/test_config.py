@@ -127,3 +127,11 @@ def test_shipped_jepa_wm_config_matches_the_dino_wm_one_except_the_model():
     assert {k: v for k, v in jepa.items() if k not in ("model_name", "upstream_config")} == {
         k: v for k, v in dino.items() if k not in ("model_name", "upstream_config")
     }
+
+
+def test_perturbation_overrides_record_delay_compensation():
+    assert perturbation_overrides({"delay_compensation": "none"}, horizon=6) == {}
+    ov = perturbation_overrides({"obs_perturbation": {"delay_steps": 4}, "delay_compensation": "spread"}, horizon=6)
+    assert ov["delay_compensation"] == "spread"
+    with pytest.raises(ValueError, match="delay_compensation"):
+        perturbation_overrides({"delay_compensation": "oracle"}, horizon=6)

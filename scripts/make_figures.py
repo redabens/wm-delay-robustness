@@ -8,7 +8,10 @@ Reads every finished run (``summary.json`` with ``"complete": true`` and ``episo
 - ``figures/success_vs_delay.png`` and ``figures/success_vs_noise.png``: success rate and median final distance,
   with 95% intervals, one line per model;
 - ``figures/success_overview.png``: the report figure, success rate against delay (left) and against pixel noise
-  (right) side by side, with the same intervals and a shared y axis.
+  (right) side by side, with the same intervals and a shared y axis;
+- when runs with delay compensation exist (week 5, ``--delay-compensation`` in ``run_baseline.py``):
+  ``results/week5_compensation.csv`` (each compensated run paired with the plain run at the same delay) and
+  ``figures/compensation_vs_delay.png`` (success against delay, without and with compensation).
 
 It also prints the Markdown table used in the README. Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
 
@@ -28,11 +31,14 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from wmdelay.bootstrap import LEVEL, N_RESAMPLES, SEED  # noqa: E402
 from wmdelay.sweep import (  # noqa: E402
     MODEL_LABELS,
+    compensation_markdown_table,
+    compensation_rows,
     gpu_warnings,
     load_run,
     markdown_table,
     select_runs,
     summary_rows,
+    write_compensation_csv,
     write_summary_csv,
 )
 
@@ -49,6 +55,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--figures", default=str(REPO_ROOT / "figures"), help="where to write the PNG figures")
     p.add_argument("--csv", help="summary CSV path (default: <results>/week3_summary.csv)")
     p.add_argument("--replan-every", type=int, default=2)
+    p.add_argument("--compensation", default="spread", help="delay compensation of the week-5 runs (spread or zero)")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--episodes", type=int, default=10, help="keep only runs with this many episodes")
     p.add_argument("--n-resamples", type=int, default=N_RESAMPLES)
@@ -198,6 +205,70 @@ def plot_overview(delay_rows: list[dict], noise_rows: list[dict], path: Path, le
     return path
 
 
+def plot_compensation(rows: list[dict], path: Path, level: float) -> Path | None:
+    """Success rate against delay, one colour per model: solid without compensation, dashed with it."""
+    if not any(r["compensated"] and r["delay_steps"] > 0 for r in rows):
+        return None
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    models = sorted({r["model"] for r in rows})
+    xs_all = sorted({r["delay_steps"] for r in rows})
+    offset = 0.015 * ((max(xs_all) - min(xs_all)) or 1.0)
+    fig, ax = plt.subplots(figsize=(5.2, 3.6), dpi=200)
+    series = [(m, c) for m in models for c in (False, True)]
+    for i, (model, comp) in enumerate(series):
+        pts = sorted(
+            (r for r in rows if r["model"] == model and r["compensated"] == comp), key=lambda r: r["delay_steps"]
+        )
+        if not pts:
+            continue
+        shift = (i - (len(series) - 1) / 2) * offset
+        x = [r["delay_steps"] + shift for r in pts]
+        y = [r["success_rate"] for r in pts]
+        err = [
+            [r["success_rate"] - r["success_rate_ci_low"] for r in pts],
+            [r["success_rate_ci_high"] - r["success_rate"] for r in pts],
+        ]
+        name = MODEL_LABELS.get(model, model)
+        ax.errorbar(
+            x,
+            y,
+            yerr=err,
+            color=MODEL_COLORS.get(model, TEXT_2),
+            marker=MODEL_MARKERS.get(model, "o"),
+            markersize=6,
+            linewidth=2,
+            linestyle="--" if comp else "-",
+            markerfacecolor="white" if comp else MODEL_COLORS.get(model, TEXT_2),
+            elinewidth=1.2,
+            capsize=3,
+            label=f"{name}, compensated" if comp else name,
+        )
+    ax.set_ylim(-0.03, 1.03)
+    ax.set_xticks(xs_all)
+    ax.set_xticklabels([f"{v:g}" for v in xs_all])
+    _style_axis(ax, "Observation delay (simulator steps)", "Success rate")
+    ax.legend(frameon=False, labelcolor=TEXT, loc="lower left", fontsize=8)
+    fig.suptitle("Catching up on the delay in imagination", color=TEXT, fontsize=11, x=0.01, ha="left")
+    n = rows[0]["episodes"]
+    fig.text(
+        0.01,
+        0.01,
+        f"Wall, seed 1, the same {n} episodes per point. Bars: {level:.0%} bootstrap.\n"
+        "At delay 0 both curves are the same run (nothing to catch up on).",
+        color=TEXT_2,
+        fontsize=7,
+    )
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+    return path
+
+
 def main() -> None:
     # The table header has "σ": a Windows console (cp1252) cannot encode it, so print UTF-8 everywhere.
     if hasattr(sys.stdout, "reconfigure"):
@@ -242,6 +313,24 @@ def main() -> None:
             print(f"figure: {path}")
     print()
     print(markdown_table(rows))
+
+    compensated = select_runs(
+        runs, replan_every=args.replan_every, seed=args.seed, episodes=args.episodes, compensation=args.compensation
+    )
+    if compensated:
+        comp_rows = compensation_rows(
+            selected, compensated, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed
+        )
+        print()
+        print(f"table: {write_compensation_csv(comp_rows, results / 'week5_compensation.csv')}")
+        for r in comp_rows:
+            if r.get("gpu_differs_from_reference"):
+                print(f"WARNING: {r['run_id']} and its run without compensation ran on different GPUs")
+        fig_path = plot_compensation(comp_rows, figures / "compensation_vs_delay.png", args.level)
+        if fig_path is not None:
+            print(f"figure: {fig_path}")
+        print()
+        print(compensation_markdown_table(comp_rows))
 
 
 if __name__ == "__main__":

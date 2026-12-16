@@ -20,7 +20,8 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
 | 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | code ready, training pending, see [week 4](#week-4-dreamerv3-baseline) |
-| 5+ | Latent drift, corrections | planned |
+| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | code ready, runs pending, see [week 5](#week-5-catching-up-on-the-delay-in-imagination) |
+| 5+ | Latent drift, replanning when prediction and image disagree | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -245,6 +246,40 @@ $PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/con
 
 GPU time and platform of the training run: *to be filled in after the run* (from `train_summary.json`).
 
+## Week 5: catching up on the delay in imagination
+
+With a delay of `K` simulator steps, the planner sees the world as it was `K` steps ago, but it knows the actions it
+has sent since. With `--delay-compensation`, before each plan the agent encodes the delayed observation as usual,
+rolls its world model forward over those actions (`unroll`, the same function the planner uses), and the CEM planner
+starts from this predicted present state instead of the stale one (`src/wmdelay/compensation.py`). Nothing is
+retrained, and the planner, its objective and its settings are unchanged. It works for every model with the
+jepa-wms interface: DINO-WM, JEPA-WM and the DreamerV3 adapter.
+
+- The actions are known exactly: the observation channel records which simulator step the delivered observation
+  comes from, and the environment wrapper records the actions executed. This also covers dropped frames, whose frozen
+  observation is older than the delay.
+- One world-model step is 5 simulator steps, so its action is a block of 5 simulator actions. Delays 1, 2 and 4 are
+  shorter than a block, so the last block is completed. `spread` (default) gives each of the 5 sub-steps the mean
+  displacement of the executed actions; `zero` appends zero actions. On Wall the dot moves by the sum of its actions
+  (unless it hits the wall), so both end at the true position, but zero actions never occur in the training data
+  (each training step moves the dot by 0.2 to 1.8), so `spread` stays closer to what the models have seen.
+- At delay 0 there is nothing to catch up on and the run is identical to the plain one.
+- Each run records `delay_compensation` and `compensated_steps` (simulator steps imagined in the episode; with
+  delay `K` and replanning every 2 actions, `2K`) in `episodes.csv` and `summary.json`; the run name ends in `_comp`
+  (`_compzero` for `zero`). `--resume` refuses to mix runs with and without compensation.
+
+Run [`notebooks/week5_delay_compensation.ipynb`](notebooks/week5_delay_compensation.ipynb) on Kaggle (*GPU T4 x2*):
+DINO-WM and JEPA-WM at delays 4, 2 and 1 with compensation, in pairs (about 11 h for the 6 runs), plus DreamerV3 if
+its checkpoint is given. `scripts/make_figures.py` then pairs each compensated run with the plain run at the same
+delay (`results/week5_compensation.csv`, paired bootstrap of the gain) and draws `figures/compensation_vs_delay.png`.
+
+```bash
+$PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/wall_jepa_wm.yaml \
+    --seed 1 --episodes 10 --resume --replan-every 2 --obs-delay 4 --delay-compensation spread
+```
+
+Results: *to be filled in after the runs*.
+
 ## Running from a shell
 
 ```bash
@@ -284,7 +319,7 @@ options used, for example `replan2_delay4`:
 
 | File | Content |
 |------|---------|
-| `episodes.csv` | one row per episode: seed, episode seed, success, final distance to goal, time, planner settings (including `num_act_stepped`), delay / noise / drop levels and frames dropped |
+| `episodes.csv` | one row per episode: seed, episode seed, success, final distance to goal, time, planner settings (including `num_act_stepped`), delay / noise / drop levels and frames dropped, delay compensation and the simulator steps it imagined |
 | `summary.json` | success rate, mean and std time per episode, observation perturbation, GPU, torch version, commits of both repositories |
 | `eval_config.yaml` | the exact merged config used |
 | `episodes/` | per-episode videos and plots written by jepa-wms (not versioned in git) |
@@ -302,8 +337,8 @@ envs/         pinned dependency list for the jepa-wms environment
 notebooks/    Colab / Kaggle entry points (one per week)
 scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed), make_figures.py (table and figures),
               train_dreamer_wall.py (DreamerV3 world model)
-src/wmdelay/  config merging, observation perturbations, result logging, bootstrap intervals (tested without a GPU),
-              DreamerV3 data handling, model and planning adapter (dreamer_*.py)
+src/wmdelay/  config merging, observation perturbations, delay compensation, result logging, bootstrap intervals
+              (tested without a GPU), DreamerV3 data handling, model and planning adapter (dreamer_*.py)
 figures/      figures generated by scripts/make_figures.py
 docs/         experiment log and Drive inventory (progress.md)
 tests/        pytest unit tests

@@ -6,7 +6,8 @@ jepa-wms' CEM planner and evaluator, with the same settings. Needs a CUDA GPU (j
 
 The observations given to the planner can be delayed, noisy or dropped (``--obs-*`` options, see
 ``src/wmdelay/perturb.py``), and ``--replan-every`` makes the agent replan during the episode. Without these
-options the run is the clean week-1 baseline.
+options the run is the clean week-1 baseline. ``--delay-compensation`` makes the agent catch up on the delay in
+imagination before each plan (``src/wmdelay/compensation.py``).
 
 Each episode is seeded on its own, and the CSV is rewritten after every episode, so an interrupted run can be
 continued with ``--resume``: finished episodes are skipped and the summary covers all of them.
@@ -14,6 +15,7 @@ continued with ``--resume``: finished episodes are skipped and the summary cover
 Examples:
     python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1 --resume
     python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --episodes 10 --seed 1 --resume
+    python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --delay-compensation spread --resume
     python scripts/run_baseline.py --config configs/wall_dreamerv3.yaml --checkpoint <train run>/model.pt --resume
 """
 
@@ -35,6 +37,8 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from wmdelay.checkpoint import load_completed, remaining_episodes, run_name  # noqa: E402
 from wmdelay.chunking import patch_planner_cost, patch_planner_cost_function  # noqa: E402
+from wmdelay.compensation import MODES as COMPENSATION_MODES  # noqa: E402
+from wmdelay.compensation import DelayCompensator, patch_agent_plan  # noqa: E402
 from wmdelay.config import build_run_config, episode_seed, load_yaml, save_yaml  # noqa: E402
 from wmdelay.perturb import (  # noqa: E402
     ObservationChannel,
@@ -96,6 +100,12 @@ def parse_args() -> argparse.Namespace:
     g.add_argument("--obs-noise-std", type=float, help="Gaussian pixel noise std, on the 0..255 scale")
     g.add_argument("--obs-proprio-noise-std", type=float, help="Gaussian noise std on the proprio vector")
     g.add_argument("--obs-drop-prob", type=float, help="probability that a frame is lost (previous one shown again)")
+    g.add_argument(
+        "--delay-compensation",
+        choices=COMPENSATION_MODES,
+        help="roll the world model forward over the actions sent since the observation before planning: "
+        "spread or zero padding of a partial action block (default: none)",
+    )
     p.add_argument(
         "--smoke",
         action="store_true",
@@ -162,7 +172,12 @@ def main() -> None:
     except ValueError as e:
         sys.exit(f"Invalid observation perturbation: {e}")
     run_cfg["obs_perturbation"] = perturbation.to_dict()
-    tag = run_tag(perturbation, run_cfg.get("replan_every"))
+    if args.delay_compensation is not None:
+        run_cfg["delay_compensation"] = args.delay_compensation
+    compensation = run_cfg.get("delay_compensation") or "none"
+    if compensation not in COMPENSATION_MODES:
+        sys.exit(f"Invalid delay_compensation {compensation!r}: choose one of {COMPENSATION_MODES}")
+    tag = run_tag(perturbation, run_cfg.get("replan_every"), compensation)
     model_type = run_cfg.get("model_type", "jepa_wms")
     if model_type not in ("jepa_wms", "dreamerv3"):
         sys.exit(f"Unknown model_type {model_type!r} in {args.config}")
@@ -263,6 +278,8 @@ def main() -> None:
             "num_act_stepped": int(eval_cfg["planner"]["num_act_stepped"]),
             "obs_perturbation": perturbation.to_dict(),
             "obs_frames_dropped": sum(r.obs_frames_dropped for r in results),
+            "delay_compensation": compensation,
+            "compensated_steps": sum(r.compensated_steps for r in results),
             # Peak of the latest session only, when the run was resumed.
             "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
             "gpu": torch.cuda.get_device_name(0),
@@ -330,10 +347,26 @@ def main() -> None:
     env = PerturbedObservationEnv(make_env(cfg), ObservationChannel(perturbation))
     evaluator = PlanEvaluator(cfg, agent)
     patch_set_episode(evaluator, env)
-    log.info("Replanning every %d planned action(s); observations: %s", cfg.planner.num_act_stepped, perturbation)
+    compensator = None
+    if compensation != "none":
+        if model.action_skip != 1 or cfg.planner.repeat_actskip:
+            sys.exit("--delay-compensation assumes one world-model action = frameskip simulator actions (Wall)")
+        # The agent rolls its world model forward over the actions sent since the observation it sees.
+        compensator = DelayCompensator(
+            model, preprocessor, env.actions_since_observation, frameskip=int(cfg.frameskip), padding=compensation
+        )
+        patch_agent_plan(agent, compensator)
+    log.info(
+        "Replanning every %d planned action(s); observations: %s; delay compensation: %s",
+        cfg.planner.num_act_stepped,
+        perturbation,
+        compensation,
+    )
 
     for ep in todo:
         _seed_episode(agent, episode_seed(int(cfg.local_seed), ep))
+        if compensator is not None:
+            compensator.reset()
         start = time.time()
         out = evaluator.eval(cfg, agent, env, task_idx=0, ep=ep)
         torch.cuda.synchronize()
@@ -365,6 +398,8 @@ def main() -> None:
                 obs_drop_prob=perturbation.drop_prob,
                 obs_frames_dropped=env.channel.dropped,
                 num_act_stepped=int(cfg.planner.num_act_stepped),
+                delay_compensation=compensation,
+                compensated_steps=compensator.compensated_steps if compensator is not None else 0,
             )
         )
         results.sort(key=lambda r: r.episode)

@@ -270,3 +270,29 @@ def test_patch_set_episode_perturbs_the_start_but_not_the_goal():
     assert env.channel.steps == 0
     # Other evaluator instances are not affected.
     np.testing.assert_array_equal(other.set_episode(None, None, env, 4)[0]["visual"], _frame(128))
+
+
+def test_run_tag_marks_delay_compensation():
+    assert run_tag(ObsPerturbation(delay_steps=4), replan_every=2, compensation="none") == "replan2_delay4"
+    assert run_tag(ObsPerturbation(delay_steps=4), replan_every=2, compensation="spread") == "replan2_delay4_comp"
+    assert run_tag(ObsPerturbation(delay_steps=4), replan_every=2, compensation="zero") == "replan2_delay4_compzero"
+
+
+def test_channel_reports_the_step_of_the_delivered_observation():
+    ch = ObservationChannel(ObsPerturbation(delay_steps=3))
+    ch.reset(_frame(0), _proprio(0), seed=channel_seed(1))
+    seen = []
+    for t in range(1, 8):
+        visual, _ = ch.step(_frame(t), _proprio(t))
+        assert ch.delivered_step == int(visual.flat[0])
+        seen.append(ch.delivered_step)
+    assert seen == [0, 0, 0, 1, 2, 3, 4]
+
+
+def test_channel_keeps_the_step_of_a_frozen_frame():
+    ch = ObservationChannel(ObsPerturbation(drop_prob=0.5))
+    ch.reset(_frame(0), _proprio(0), seed=channel_seed(3))
+    for t in range(1, 30):
+        visual, _ = ch.step(_frame(t), _proprio(t))
+        assert ch.delivered_step == int(visual.flat[0])
+    assert ch.dropped > 0

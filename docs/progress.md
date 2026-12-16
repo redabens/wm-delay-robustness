@@ -42,7 +42,8 @@ Last updated: 2026-12-16 (week-3 analysis and week-4 DreamerV3 code, after PR #4
 | 2026-12-16 | [#45](https://github.com/redabens/wm-delay-robustness/pull/45) | Week-3 raw results (8 run folders); `make_figures.py` prints UTF-8 on Windows | `92cfe31` |
 | 2026-12-16 | - | DreamerV3 protocol approved: offline world model on DINO-WM's Wall data + the same CEM planner (see [section 4](#4-decisions-and-their-reasons)) | - |
 | 2026-12-16 | [#46](https://github.com/redabens/wm-delay-robustness/pull/46) | Week-4 code (issue #39): `train_dreamer_wall.py`, DreamerV3 planning adapter, `configs/wall_dreamerv3*.yaml`, `week4_dreamerv3_wall.ipynb`; training pending | `7f63728` |
-| 2026-12-16 | this PR | Week-3 analysis: bootstrap table for the 12 runs, `success_overview.png` (report figure), this section | - |
+| 2026-12-16 | [#47](https://github.com/redabens/wm-delay-robustness/pull/47) | Week-3 analysis: bootstrap table for the 12 runs, `success_overview.png` (report figure), this section | `75a59a8` |
+| 2026-12-16 | this PR | Week-5 code: delay compensation in imagination (`compensation.py`, `--delay-compensation`), compensated-vs-plain table and figure, `week5_delay_compensation.ipynb`; runs pending | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -191,6 +192,8 @@ Findings to report:
 | DreamerV3 trained offline without rewards on DINO-WM's `wall_single` data, and planning with the same CEM planner (not online RL with a policy, as #39 first said) | Protocol of DINO-WM's own DreamerV3 baseline (1.00 on Wall there). Same data, planner, episodes, replanning and observation channel as DINO-WM, so only the world model differs and the delay effect is directly comparable. Also cheaper: no reward to design, no environment interaction | thread "Entraîner DreamerV3 sur Wall", 2026-12-16 |
 | dreamerv3-torch (NM512, PyTorch, commit `6ef8646`) rather than the official JAX code | Runs in the existing torch 2.7 environment, so the trained model plugs into jepa-wms' planner and our wrappers | same thread |
 | DreamerV3 planning cost chosen on 10 validation episodes (seed 101) between `goal_posterior` and `feat_l2` | An RSSM latent is not a frozen-encoder feature, so DINO-WM's L2 objective has no exact equivalent; choosing on separate episodes keeps the 10 test episodes out of the choice | same thread |
+| Week 5 correction = catch up on the delay in imagination, before replanning on prediction errors | Needs no retraining and no new hyperparameter, applies unchanged to every model with `encode` and `unroll`, and targets the cause measured in weeks 2 and 3 (the planner starts from a stale state) | thread "Corriger le retard en imagination", 2026-12-16 |
+| Partial action blocks completed with the mean displacement (`spread`), `zero` kept as an option | Delays 1, 2, 4 are shorter than one model step (5 simulator steps). Both end at the true position on Wall, but zero actions never occur in the training data | same thread |
 
 ## 5. Bugs and caveats found along the way
 
@@ -310,6 +313,18 @@ remain possible.
 - Fallback: if training does not fit a free GPU, the three issues move to Bonus and the missing comparison is stated as a limitation.
 - Protocol (approved 2026-12-16): world model trained offline, without rewards, on DINO-WM's `wall_single` dataset (gated on Hugging Face: needs `HF_TOKEN`), then the same CEM planner as DINO-WM. 60,000 steps of batches of 64 sequences of 8 model steps; about 1.2 s per step on 4 CPU cores, GPU speed to be measured by the notebook's smoke test. Notebook: [`notebooks/week4_dreamerv3_wall.ipynb`](../notebooks/week4_dreamerv3_wall.ipynb) (training, then #39 and #40). Weights (`model.pt`, about 96 MB) are not versioned in git.
 
+### Week 5: delay compensation (code in this PR)
+
+| Model | Delay | Compensation | Settings | Status |
+|-------|-------|--------------|----------|--------|
+| DINO-WM | 1, 2, 4 | spread | 3 | pending |
+| JEPA-WM | 1, 2, 4 | spread | 3 | pending |
+| DreamerV3 | 1, 2, 4 | spread | 3 | optional, after week 4 |
+
+- Same seed, episodes and replanning as the plain runs (W2, W3); each compensated run is paired with the plain run at the same delay. Delay 0 needs no run (identical by construction).
+- Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
+- Then, optionally: replan when the model's prediction and the new image disagree.
+
 ## 8. Limitations to state in the report
 
 - One seed and 10 episodes per setting: a difference of one or two successes is within noise (the seeding change alone moved the baseline from 6/10 to 8/10).
@@ -321,6 +336,7 @@ remain possible.
 - The reduced week-3 grid does not measure delay and noise together.
 - On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
 - With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
+- The delay compensation knows the delay and the executed actions exactly, and on Wall the dot's displacement is the sum of its actions; real systems have uncertain delays and less simple dynamics.
 - DreamerV3 sees 64 x 64 images (its usual resolution) where DINO-WM and JEPA-WM see 224 x 224, is trained by us with one seed and the default dreamerv3-torch settings (no tuning), and plans with a cost adapted to an RSSM (chosen on validation episodes), not DINO-WM's exact objective.
 
 ## How to update this file

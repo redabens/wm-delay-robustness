@@ -108,6 +108,23 @@ def test_unroll_starts_from_the_context_feature(wm):
     torch.testing.assert_close(model.unroll(z, torch.zeros(3, 2, TINY.action_dim))[0], z[:, 0].expand(2, -1))
 
 
+def test_delay_compensation_gives_a_planning_state(wm):
+    """The compensated state has the shape of an encoding, is the model's own imagination, and can be planned from."""
+    from wmdelay.compensation import DelayCompensator
+
+    pre = DreamerPreprocessor(STATS)
+    model = DreamerPlanningModel(wm, pre)
+    model.encode(_obs(), act=False)
+    z = model.encode(_obs(), act=True)
+    sim_actions = np.full((4, TINY.sim_action_dim), 0.5, dtype=np.float32)
+    comp = DelayCompensator(model, pre, lambda: sim_actions, frameskip=TINY.frameskip)
+    z_now = comp(z)
+    assert z_now.shape == z.shape
+    block = pre.normalize_actions(torch.full((1, 1, TINY.frameskip, TINY.sim_action_dim), 0.4)).reshape(1, 1, -1)
+    torch.testing.assert_close(z_now[:, 0], model.unroll(z, block)[-1])
+    assert model.planning_cost(torch.zeros(6, 3, TINY.action_dim), z_now).shape == (3,)
+
+
 def test_save_and_load_give_the_same_costs(wm, tmp_path):
     model = DreamerPlanningModel(wm, DreamerPreprocessor(STATS))
     path = save_model(tmp_path / "model.pt", wm, STATS, {"step": 7})

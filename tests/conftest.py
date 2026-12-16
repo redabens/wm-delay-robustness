@@ -16,8 +16,10 @@ def _write_run(
     complete: bool = True,
     seed_offset: int = 1,
     gpu: str = "Tesla T4",
+    compensation: str = "none",
 ) -> Path:
-    run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}_seed1_ep{len(successes)}"
+    comp = "" if compensation == "none" else f"_comp{compensation}"
+    run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}{comp}_seed1_ep{len(successes)}"
     run_dir = root / run_id
     rows = [
         EpisodeResult(
@@ -38,6 +40,7 @@ def _write_run(
             obs_delay_steps=delay,
             obs_noise_std=noise,
             num_act_stepped=replan,
+            delay_compensation=compensation,
         )
         for i, s in enumerate(successes)
     ]
@@ -47,6 +50,7 @@ def _write_run(
         "complete": complete,
         "num_act_stepped": replan,
         "gpu": gpu,
+        "delay_compensation": compensation,
         "obs_perturbation": {
             "delay_steps": delay,
             "pixel_noise_std": noise,

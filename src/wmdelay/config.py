@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from wmdelay.compensation import MODES as COMPENSATION_MODES
 from wmdelay.perturb import ObsPerturbation
 
 _MISSING = object()
@@ -90,6 +91,7 @@ def perturbation_overrides(run_cfg: Mapping[str, Any], horizon: int | None = Non
     ``replan_every`` sets ``planner.num_act_stepped``: how many planned actions run before the agent replans
     from a new observation. ``obs_perturbation`` is copied to the eval config (only when it changes something,
     so clean runs keep the same config as before), which also makes ``--resume`` refuse a changed perturbation.
+    ``delay_compensation`` (``wmdelay.compensation``) is copied the same way when it is not ``"none"``.
     """
     overrides: dict[str, Any] = {}
     replan_every = run_cfg.get("replan_every")
@@ -100,6 +102,11 @@ def perturbation_overrides(run_cfg: Mapping[str, Any], horizon: int | None = Non
     perturbation = ObsPerturbation.from_mapping(run_cfg.get("obs_perturbation"))
     if not perturbation.is_identity:
         overrides["obs_perturbation"] = perturbation.to_dict()
+    compensation = run_cfg.get("delay_compensation") or "none"
+    if compensation not in COMPENSATION_MODES:
+        raise ValueError(f"delay_compensation must be one of {COMPENSATION_MODES}, got {compensation!r}")
+    if compensation != "none":
+        overrides["delay_compensation"] = compensation
     return overrides
 
 
