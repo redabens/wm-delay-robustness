@@ -21,7 +21,7 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
 | 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | code ready, runs pending, see [week 5](#week-5-catching-up-on-the-delay-in-imagination) |
-| 5+ | Latent drift, replanning when prediction and image disagree | planned |
+| 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | code ready, runs pending, see [week 5b](#week-5b-replanning-when-prediction-and-image-disagree) |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -327,6 +327,40 @@ delay (`results/week5_compensation.csv`, paired bootstrap of the gain) and draws
 ```bash
 $PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/wall_jepa_wm.yaml \
     --seed 1 --episodes 10 --resume --replan-every 2 --obs-delay 4 --delay-compensation spread
+```
+
+Results: *to be filled in after the runs*.
+
+## Week 5b: replanning when prediction and image disagree
+
+With `--replan-every 2` the agent executes 2 planned actions, then replans. With `--replan-on-surprise THRESHOLD`,
+it follows the same plan one action at a time. Before the second action it compares two latent states of the same
+past simulator step, the step of the observation it has just received (`src/wmdelay/surprise.py`):
+
+- the **prediction**: the encoding of the observation the plan started from, rolled forward with the world model
+  over the simulator actions executed since (the same action blocks as the delay compensation);
+- the **observation**: the encoding of the observation just received.
+
+If their distance (the planner's L2 objective: visual latents plus 0.1 x proprio) exceeds the threshold, the agent
+drops the rest of the plan and replans at once. It never follows a plan longer than `--replan-every` actions, so it
+only adds plans; `plan_calls` and `surprise_replans` in `episodes.csv` and `summary.json` measure the cost (3 plans
+per episode without surprise). Under a delay of `K` steps the received observation is `K` steps old, but the
+prediction is made for that same step, so the comparison stays aligned. With `--delay-compensation`, new plans
+still start from the predicted present state.
+
+The threshold is fixed before the test runs. `--replan-on-surprise log` plans exactly as `--replan-every` and only
+records the distances (`surprise_checks.csv`); on 5 clean *validation* episodes (seed 101) its 75th percentile,
+computed by `scripts/surprise_threshold.py`, is the threshold of each model. Run
+[`notebooks/week5b_replan_on_surprise.ipynb`](notebooks/week5b_replan_on_surprise.ipynb) on Kaggle (*GPU T4 x2*):
+calibration, then DINO-WM and JEPA-WM at delay 4 and at pixel noise 75 (optionally clean), each paired with the plain
+run at the same setting.
+
+```bash
+$PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/wall_jepa_wm.yaml \
+    --seed 101 --episodes 5 --resume --replan-every 2 --replan-on-surprise log
+python wm-delay-robustness/scripts/surprise_threshold.py results/jepa_wm_wall_replan2_surpriselog_seed101_ep5
+$PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/wall_jepa_wm.yaml \
+    --seed 1 --episodes 10 --resume --replan-every 2 --obs-delay 4 --replan-on-surprise <threshold>
 ```
 
 Results: *to be filled in after the runs*.

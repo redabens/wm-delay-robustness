@@ -7,7 +7,8 @@ jepa-wms' CEM planner and evaluator, with the same settings. Needs a CUDA GPU (j
 The observations given to the planner can be delayed, noisy or dropped (``--obs-*`` options, see
 ``src/wmdelay/perturb.py``), and ``--replan-every`` makes the agent replan during the episode. Without these
 options the run is the clean week-1 baseline. ``--delay-compensation`` makes the agent catch up on the delay in
-imagination before each plan (``src/wmdelay/compensation.py``).
+imagination before each plan (``src/wmdelay/compensation.py``), and ``--replan-on-surprise`` makes it replan early
+when its prediction and the received observation disagree (``src/wmdelay/surprise.py``).
 
 Each episode is seeded on its own, and the CSV is rewritten after every episode, so an interrupted run can be
 continued with ``--resume``: finished episodes are skipped and the summary covers all of them.
@@ -16,6 +17,8 @@ Examples:
     python scripts/run_baseline.py --config configs/wall_dino_wm_baseline.yaml --episodes 10 --seed 1 --resume
     python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --episodes 10 --seed 1 --resume
     python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --delay-compensation spread --resume
+    python scripts/run_baseline.py --replan-every 2 --replan-on-surprise log --seed 101 --episodes 5 --resume
+    python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --replan-on-surprise 0.42 --resume
     python scripts/run_baseline.py --config configs/wall_dreamerv3.yaml --checkpoint <train run>/model.pt --resume
 """
 
@@ -48,6 +51,13 @@ from wmdelay.perturb import (  # noqa: E402
     run_tag,
 )
 from wmdelay.results import EpisodeResult, summarize, write_csv  # noqa: E402
+from wmdelay.surprise import (  # noqa: E402
+    SurpriseReplanner,
+    parse_trigger,
+    patch_agent_surprise,
+    read_checks,
+    write_checks,
+)
 
 log = logging.getLogger("run_baseline")
 
@@ -105,6 +115,13 @@ def parse_args() -> argparse.Namespace:
         choices=COMPENSATION_MODES,
         help="roll the world model forward over the actions sent since the observation before planning: "
         "spread or zero padding of a partial action block (default: none)",
+    )
+    g.add_argument(
+        "--replan-on-surprise",
+        metavar="log|THRESHOLD",
+        help="follow each plan one action at a time (at most --replan-every actions) and replan early when the "
+        "latent distance between the model's prediction and the received observation exceeds THRESHOLD; 'log' "
+        "only records the distances (to set the threshold), the agent then plans as with --replan-every",
     )
     p.add_argument(
         "--smoke",
@@ -177,7 +194,14 @@ def main() -> None:
     compensation = run_cfg.get("delay_compensation") or "none"
     if compensation not in COMPENSATION_MODES:
         sys.exit(f"Invalid delay_compensation {compensation!r}: choose one of {COMPENSATION_MODES}")
-    tag = run_tag(perturbation, run_cfg.get("replan_every"), compensation)
+    if args.replan_on_surprise is not None:
+        try:
+            mode, threshold = parse_trigger(args.replan_on_surprise)
+        except ValueError as e:
+            sys.exit(f"Invalid --replan-on-surprise: {e}")
+        run_cfg["replan_trigger"] = {"mode": mode, "threshold": threshold}
+    trigger_mode = (run_cfg.get("replan_trigger") or {}).get("mode", "none")
+    tag = run_tag(perturbation, run_cfg.get("replan_every"), compensation, trigger_mode)
     model_type = run_cfg.get("model_type", "jepa_wms")
     if model_type not in ("jepa_wms", "dreamerv3"):
         sys.exit(f"Unknown model_type {model_type!r} in {args.config}")
@@ -280,6 +304,10 @@ def main() -> None:
             "obs_frames_dropped": sum(r.obs_frames_dropped for r in results),
             "delay_compensation": compensation,
             "compensated_steps": sum(r.compensated_steps for r in results),
+            "replan_trigger": trigger_mode,
+            "surprise_threshold": (eval_cfg.get("replan_trigger") or {}).get("threshold"),
+            "plan_calls": sum(r.plan_calls for r in results),
+            "surprise_replans": sum(r.surprise_replans for r in results),
             # Peak of the latest session only, when the run was resumed.
             "peak_gpu_memory_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
             "gpu": torch.cuda.get_device_name(0),
@@ -356,17 +384,40 @@ def main() -> None:
             model, preprocessor, env.actions_since_observation, frameskip=int(cfg.frameskip), padding=compensation
         )
         patch_agent_plan(agent, compensator)
+    replanner = None
+    checks_path = run_dir / "surprise_checks.csv"
+    if trigger_mode != "none":
+        if model.action_skip != 1 or cfg.planner.repeat_actskip:
+            sys.exit("--replan-on-surprise assumes one world-model action = frameskip simulator actions (Wall)")
+        # Applied after the compensation: checks see the received observation, new plans start from the present.
+        replanner = SurpriseReplanner(
+            model,
+            preprocessor,
+            env,
+            frameskip=int(cfg.frameskip),
+            max_actions=int(cfg.planner.num_act_stepped),
+            mode=trigger_mode,
+            threshold=eval_cfg["replan_trigger"]["threshold"],
+            alpha=float(eval_cfg["planner"].get("planning_objective", {}).get("alpha", 1.0)),
+        )
+        if checks_path.exists():  # keep the checks of the episodes already done (--resume)
+            done = {r.episode for r in completed}
+            replanner.checks = [c for c in read_checks(checks_path) if c.episode in done]
+        patch_agent_surprise(agent, replanner)
     log.info(
-        "Replanning every %d planned action(s); observations: %s; delay compensation: %s",
+        "Replanning every %d planned action(s); observations: %s; delay compensation: %s; replan on surprise: %s",
         cfg.planner.num_act_stepped,
         perturbation,
         compensation,
+        trigger_mode if trigger_mode != "on" else f"on, threshold {eval_cfg['replan_trigger']['threshold']:.6g}",
     )
 
     for ep in todo:
         _seed_episode(agent, episode_seed(int(cfg.local_seed), ep))
         if compensator is not None:
             compensator.reset()
+        if replanner is not None:
+            replanner.reset(ep)
         start = time.time()
         out = evaluator.eval(cfg, agent, env, task_idx=0, ep=ep)
         torch.cuda.synchronize()
@@ -400,9 +451,14 @@ def main() -> None:
                 num_act_stepped=int(cfg.planner.num_act_stepped),
                 delay_compensation=compensation,
                 compensated_steps=compensator.compensated_steps if compensator is not None else 0,
+                replan_trigger=trigger_mode,
+                plan_calls=replanner.plan_calls if replanner is not None else 0,
+                surprise_replans=replanner.surprise_replans if replanner is not None else 0,
             )
         )
         results.sort(key=lambda r: r.episode)
+        if replanner is not None:  # before episodes.csv: a resumed run never misses the checks of a done episode
+            write_checks(sorted(replanner.checks, key=lambda c: (c.episode, c.sim_step)), checks_path)
         write_csv(results, csv_path)  # rewrite after each episode: survives a Colab disconnect
         summary = write_summary(results, load_time)
         log.info(
@@ -414,6 +470,13 @@ def main() -> None:
             len(results),
             total_episodes,
         )
+        if replanner is not None:
+            log.info(
+                "Plans in episode %d: %d, of which %d after a surprise",
+                ep,
+                replanner.plan_calls,
+                replanner.surprise_replans,
+            )
 
     print(json.dumps(summary, indent=2))
     print(f"CSV: {csv_path}")
