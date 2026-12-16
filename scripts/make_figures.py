@@ -146,6 +146,9 @@ def plot_sweep(rows: list[dict], x_key: str, xlabel: str, title: str, path: Path
 
 
 def main() -> None:
+    # The table header has "σ": a Windows console (cp1252) cannot encode it, so print UTF-8 everywhere.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     args = parse_args()
     results = Path(args.results)
     runs = [r for d in sorted(results.iterdir()) if d.is_dir() and (r := load_run(d)) is not None]
