@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-16 (week-3 analysis, after PR #45; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-16 (week-3 analysis and week-4 DreamerV3 code, after PR #46; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -40,6 +40,8 @@ Last updated: 2026-12-16 (week-3 analysis, after PR #45; Drive listed on 2026-12
 | 2026-12-15 | [#44](https://github.com/redabens/wm-delay-robustness/pull/44) | Week-3 runs shared between Kaggle and Colab, both on T4 | `ce1c343` |
 | 2026-12-16 | runs W3 | 8 week-3 runs: JEPA-WM delays 0, 1, 2, 4 and noise 25, 75; DINO-WM noise 25, 75 (see [W3](#w3-reduced-grid-jepa-wm-and-pixel-noise)) | code `ce1c343` |
 | 2026-12-16 | [#45](https://github.com/redabens/wm-delay-robustness/pull/45) | Week-3 raw results (8 run folders); `make_figures.py` prints UTF-8 on Windows | `92cfe31` |
+| 2026-12-16 | - | DreamerV3 protocol approved: offline world model on DINO-WM's Wall data + the same CEM planner (see [section 4](#4-decisions-and-their-reasons)) | - |
+| 2026-12-16 | [#46](https://github.com/redabens/wm-delay-robustness/pull/46) | Week-4 code (issue #39): `train_dreamer_wall.py`, DreamerV3 planning adapter, `configs/wall_dreamerv3*.yaml`, `week4_dreamerv3_wall.ipynb`; training pending | `7f63728` |
 | 2026-12-16 | this PR | Week-3 analysis: bootstrap table for the 12 runs, `success_overview.png` (report figure), this section | - |
 
 ## 2. Common setup (for the Method section)
@@ -186,6 +188,9 @@ Findings to report:
 | Rerun delays 1, 2, 4 after the `end_distance` fix (about 11 h) | With 10 episodes the final distance shows the degradation better than success alone, so it must be correct | thread, 2026-12-15 |
 | Reduced week-3 grid (see section 7) | The full grid (2 models x 5 delays x 4 noise levels x 3 seeds = 120 settings) would take about 440 GPU h | thread "Lancer la grille réduite de la semaine 3", 2026-12-15 |
 | DreamerV3 added as a week-4 comparison, with a fallback | Compares a pixel-reconstruction model with an RL policy against latent planning; if training does not fit a free GPU, it becomes a stated limitation | issues #39-#41 |
+| DreamerV3 trained offline without rewards on DINO-WM's `wall_single` data, and planning with the same CEM planner (not online RL with a policy, as #39 first said) | Protocol of DINO-WM's own DreamerV3 baseline (1.00 on Wall there). Same data, planner, episodes, replanning and observation channel as DINO-WM, so only the world model differs and the delay effect is directly comparable. Also cheaper: no reward to design, no environment interaction | thread "Entraîner DreamerV3 sur Wall", 2026-12-16 |
+| dreamerv3-torch (NM512, PyTorch, commit `6ef8646`) rather than the official JAX code | Runs in the existing torch 2.7 environment, so the trained model plugs into jepa-wms' planner and our wrappers | same thread |
+| DreamerV3 planning cost chosen on 10 validation episodes (seed 101) between `goal_posterior` and `feat_l2` | An RSSM latent is not a frozen-encoder feature, so DINO-WM's L2 objective has no exact equivalent; choosing on separate episodes keeps the 10 test episodes out of the choice | same thread |
 
 ## 5. Bugs and caveats found along the way
 
@@ -303,6 +308,7 @@ remain possible.
 - [#40](https://github.com/redabens/wm-delay-robustness/issues/40) Delay sweep k = 0, 1, 2, 4 with the same observation wrapper, same episodes and seeds.
 - [#41](https://github.com/redabens/wm-delay-robustness/issues/41) Figure and table, success rate vs delay, DINO-WM vs DreamerV3.
 - Fallback: if training does not fit a free GPU, the three issues move to Bonus and the missing comparison is stated as a limitation.
+- Protocol (approved 2026-12-16): world model trained offline, without rewards, on DINO-WM's `wall_single` dataset (gated on Hugging Face: needs `HF_TOKEN`), then the same CEM planner as DINO-WM. 60,000 steps of batches of 64 sequences of 8 model steps; about 1.2 s per step on 4 CPU cores, GPU speed to be measured by the notebook's smoke test. Notebook: [`notebooks/week4_dreamerv3_wall.ipynb`](../notebooks/week4_dreamerv3_wall.ipynb) (training, then #39 and #40). Weights (`model.pt`, about 96 MB) are not versioned in git.
 
 ## 8. Limitations to state in the report
 
@@ -315,6 +321,7 @@ remain possible.
 - The reduced week-3 grid does not measure delay and noise together.
 - On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
 - With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
+- DreamerV3 sees 64 x 64 images (its usual resolution) where DINO-WM and JEPA-WM see 224 x 224, is trained by us with one seed and the default dreamerv3-torch settings (no tuning), and plans with a cost adapted to an RSSM (chosen on validation episodes), not DINO-WM's exact objective.
 
 ## How to update this file
 

@@ -9,7 +9,8 @@ see the world through cameras with latency and noise. This project measures how 
 degrades under **delayed** and **noisy** observations, compares with a reconstruction-based model
 (DreamerV3), and tests simple corrections.
 
-All experiments are inference-only and run on a free or consumer GPU (Google Colab or Kaggle).
+DINO-WM and JEPA-WM are used inference-only, with their released weights. The DreamerV3 baseline is trained here,
+offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU (Google Colab or Kaggle).
 
 ## Status
 
@@ -18,7 +19,8 @@ All experiments are inference-only and run on a free or consumer GPU (Google Col
 | 1 | Pretrained DINO-WM on Wall, clean baseline (10 episodes) | done: 8/10 episodes succeed (seed 1, about 12 min per episode on a T4), see [`results/`](results/dino_wm_wall_baseline_seed1_ep10/summary.json) |
 | 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
 | 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
-| 4+ | Latent drift, corrections, DreamerV3 comparison | planned |
+| 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | code ready, training pending, see [week 4](#week-4-dreamerv3-baseline) |
+| 5+ | Latent drift, corrections | planned |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -202,6 +204,47 @@ Observations (one seed, 10 episodes):
 - The DINO-WM median-distance intervals reach 20 to 27 because two episodes (4 and 5) fail far from the goal in most
   settings; JEPA-WM's hard episode is episode 3. The distance figures use a log scale for that reason.
 
+## Week 4: DreamerV3 baseline
+
+DreamerV3 is the reconstruction-based comparison: its world model (an RSSM with 32 x 32 discrete latents) is trained
+to reconstruct pixels, whereas DINO-WM and JEPA-WM predict in the feature space of a frozen DINOv2 encoder. It
+follows the protocol of DINO-WM's own DreamerV3 baseline, so that **only the world model differs**:
+
+- **Training** (`scripts/train_dreamer_wall.py`, `configs/wall_dreamerv3_train.yaml`): offline, without rewards, on
+  DINO-WM's Wall dataset (`wall_single`: 1,920 random trajectories of 50 steps, from the gated Hugging Face dataset
+  [facebook/jepa-wms](https://huggingface.co/datasets/facebook/jepa-wms)). Networks and losses are those of
+  [dreamerv3-torch](https://github.com/NM512/dreamerv3-torch) (pinned commit, default model size, 24M parameters)
+  without the reward and continue heads and without the actor-critic. Inputs: 64 x 64 image and the dot position.
+  One model step is 5 simulator steps, as for DINO-WM, so an action is 5 simulator actions (10 numbers). The
+  dataset frames go through the same 224 x 224 resize as the simulator frames the planners see, and the training log
+  checks that a dataset frame and the simulator drawn at the same position are identical.
+- **Planning** (`configs/wall_dreamerv3.yaml`, `src/wmdelay/dreamer_wm.py`): the trained model is wrapped in the
+  interface jepa-wms' planner expects (`encode`, `unroll`), so `scripts/run_baseline.py` runs it with the same CEM
+  planner, episodes, seeds, replanning and observation channel as DINO-WM. The cost differs, since an RSSM state
+  is not a frozen-encoder feature: by default (`goal_posterior`) it is the squared distance between the latent
+  distribution the model predicts after the last planned action and the one it would infer from the goal frame at
+  the same recurrent state. `feat_l2` (distance to the goal's feature, like DINO-WM) is the alternative; the
+  notebook picks one of the two on 10 validation episodes (seed 101) before any test episode is run.
+- **Outputs** of a training run: `model.pt` (what planning needs), `checkpoint.pt` (to continue training),
+  `train_log.csv`, `val_log.csv` (with the imagination error of the dot position 1 to 7 steps ahead),
+  `training_curve.png`, `train_summary.json` (steps, GPU hours per session, GPU type, commits, render check).
+
+Run [`notebooks/week4_dreamerv3_wall.ipynb`](notebooks/week4_dreamerv3_wall.ipynb) on Kaggle (one T4, Internet on,
+a Hugging Face read token in *Secrets* as `HF_TOKEN`) with *Save & Run All*. It trains (stopping at `MAX_HOURS`,
+9 h by default, and continuing from a checkpoint when run again), then runs the 10 clean test episodes (#39) and the
+delay sweep 0, 1, 2, 4 with replanning every 2 actions (#40). From a shell:
+
+```bash
+WITH_DREAMERV3=1 bash wm-delay-robustness/scripts/setup_env.sh && source jepa_env.sh
+$PY jepa-wms/src/scripts/download_data.py --dataset wall          # needs HF_TOKEN with access to the dataset
+$PY wm-delay-robustness/scripts/train_dreamer_wall.py --data-dir $JEPAWM_DSET/wall_single \
+    --out wm-delay-robustness/results/dreamerv3_wall_train_seed1
+$PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/wall_dreamerv3.yaml \
+    --checkpoint wm-delay-robustness/results/dreamerv3_wall_train_seed1/model.pt --resume --replan-every 2 --obs-delay 4
+```
+
+GPU time and platform of the training run: *to be filled in after the run* (from `train_summary.json`).
+
 ## Running from a shell
 
 ```bash
@@ -257,8 +300,10 @@ the replanning rate and the observation perturbation) differs from the saved `ev
 configs/      run configs (point to an upstream jepa-wms eval config + overrides)
 envs/         pinned dependency list for the jepa-wms environment
 notebooks/    Colab / Kaggle entry points (one per week)
-scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed), make_figures.py (table and figures)
-src/wmdelay/  config merging, observation perturbations, result logging, bootstrap intervals (tested without a GPU)
+scripts/      setup_env.sh, run_baseline.py (all runs: clean or perturbed), make_figures.py (table and figures),
+              train_dreamer_wall.py (DreamerV3 world model)
+src/wmdelay/  config merging, observation perturbations, result logging, bootstrap intervals (tested without a GPU),
+              DreamerV3 data handling, model and planning adapter (dreamer_*.py)
 figures/      figures generated by scripts/make_figures.py
 docs/         experiment log and Drive inventory (progress.md)
 tests/        pytest unit tests
@@ -273,8 +318,12 @@ ruff check . && ruff format --check .
 pytest
 ```
 
+The DreamerV3 tests (`tests/test_dreamer_wm.py`) also need torch and a dreamerv3-torch checkout in `DREAMERV3_DIR`;
+without them they are skipped.
+
 ## Acknowledgements
 
 Built on [facebookresearch/jepa-wms](https://github.com/facebookresearch/jepa-wms) (Terver et al., 2025) and
-[DINO-WM](https://github.com/gaoyuezhou/dino_wm) (Zhou et al., 2024). Their code and weights are under their own
-licenses.
+[DINO-WM](https://github.com/gaoyuezhou/dino_wm) (Zhou et al., 2024). The DreamerV3 baseline (Hafner et al., 2023)
+uses the PyTorch implementation [NM512/dreamerv3-torch](https://github.com/NM512/dreamerv3-torch) (MIT). Their code,
+weights and data are under their own licenses.
