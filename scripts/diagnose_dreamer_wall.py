@@ -4,6 +4,8 @@ Loads a trained ``model.pt`` (``scripts/train_dreamer_wall.py``) and the ``wall_
 checks that separate the possible causes. No training, no planner from jepa-wms: everything here is direct calls to
 the model and to the Wall simulator (``DotWall``), so each number has one explanation.
 
+0. ``dynamics``: does replaying the dataset's actions in ``DotWall`` give the dataset's states? Least-squares step
+   scale between stored actions and state changes (at lags -1, 0, +1), and replay error after 1 to 30 steps.
 1. ``render``: are the simulator frames the planner sees the same as the dataset frames the model was trained on?
    Pixel difference at the model's 64 x 64 resolution between the dataset frame ``t`` and the simulator drawn at
    ``states[t]`` (and at ``states[t + 1]``, to catch an off-by-one between frames and states), and the dot position
@@ -169,6 +171,32 @@ def main() -> None:
 
     def decode(state):  # -> raw positions [B, P]
         return model.decode_proprio(model._feat(state)) * p_std + p_mean
+
+    # ----- 0. dataset dynamics vs simulator -----
+    # How far does the dot move per stored action in the data, and does replaying the stored actions in DotWall
+    # reproduce the stored states? DotWall moves the dot by 2 x action per step (then wall collisions).
+    delta = proprios[:, 1:] - proprios[:, :-1]  # [N, F-1, P]: state t -> t+1
+    dyn: dict = {}
+    for lag in (-1, 0, 1):  # delta[t] against actions[t + lag]
+        lo, hi = max(0, -lag), delta.shape[1] - max(0, lag)
+        d = delta[:, lo:hi].reshape(-1, A)
+        a = actions[:, lo + lag : hi + lag].reshape(-1, A)
+        scale = float((d * a).sum() / ((a * a).sum() + 1e-8))  # least-squares delta = scale * action
+        dyn[f"lag{lag:+d}"] = {
+            "scale": round(scale, 3),
+            "residual": round(float(np.linalg.norm(d - scale * a, axis=-1).mean()), 3),
+            "step_length_data": round(float(np.linalg.norm(d, axis=-1).mean()), 3),
+        }
+    replay = []
+    for i in val_ids[: min(64, len(val_ids))]:
+        sim_states = sim.rollout(proprios[i, 0], actions[i, : num_frames - 1])
+        replay.append(np.linalg.norm(sim_states - proprios[i, 1:], axis=-1))
+    replay = np.stack(replay).mean(0)
+    dyn["replay_error_after_steps"] = {
+        str(k): round(float(replay[k - 1]), 3) for k in (1, 2, 5, 10, 30) if k <= len(replay)
+    }
+    report["dynamics"] = dyn
+    log.info("0. dataset dynamics: %s", dyn)
 
     # ----- 1. render -----
     n_render = min(32, len(val_ids))
