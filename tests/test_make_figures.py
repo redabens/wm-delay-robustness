@@ -28,7 +28,7 @@ def test_make_figures_writes_table_and_both_figures(tmp_path, write_run):
             "200",
         ],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     ).stdout
     assert (results / "week3_summary.csv").exists()

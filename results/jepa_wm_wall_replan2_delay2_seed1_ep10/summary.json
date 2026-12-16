@@ -1,0 +1,30 @@
+{
+  "episodes": 10,
+  "successes": 5,
+  "success_rate": 0.5,
+  "episode_time_s_mean": 774.8548,
+  "episode_time_s_std": 2.701602725955259,
+  "end_distance_mean": 6.208907535422521,
+  "end_distance_std": 7.4602670303888745,
+  "run_id": "jepa_wm_wall_replan2_delay2_seed1_ep10",
+  "complete": true,
+  "episodes_planned": 10,
+  "resumed_episodes": 0,
+  "planner_seeding": "per_episode",
+  "model_load_time_s": 2.5,
+  "cem_chunk_size": 50,
+  "num_act_stepped": 2,
+  "obs_perturbation": {
+    "delay_steps": 2,
+    "pixel_noise_std": 0.0,
+    "proprio_noise_std": 0.0,
+    "drop_prob": 0.0
+  },
+  "obs_frames_dropped": 0,
+  "peak_gpu_memory_gib": 1.15,
+  "gpu": "Tesla T4",
+  "torch": "2.7.0+cu126",
+  "python": "3.10.22",
+  "jepa_wms_commit": "13cf1d9c7e476f53c17714d2e0f1dc239a883ce0",
+  "wm_delay_robustness_commit": "ce1c343aff510dc418ff6965df9997d17910c5e6"
+}
