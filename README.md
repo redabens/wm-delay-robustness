@@ -22,8 +22,8 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
 | 4 | Latent drift against delay on Wall ([#19](https://github.com/redabens/wm-delay-robustness/issues/19)) | code ready, run pending, see [latent drift](#week-4-latent-drift-against-delay) |
 | 4 | Second environment: DINO-WM on PointMaze, clean baseline and delay sweep ([#20](https://github.com/redabens/wm-delay-robustness/issues/20), [#21](https://github.com/redabens/wm-delay-robustness/issues/21)) | code ready, runs pending, see [PointMaze](#week-4-pointmaze-the-second-environment) |
-| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | code ready, runs pending, see [week 5](#week-5-catching-up-on-the-delay-in-imagination) |
-| 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | code ready, runs pending, see [week 5b](#week-5b-replanning-when-prediction-and-image-disagree) |
+| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results) |
+| 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | done, no measurable gain: under delay 4 the check rarely fires (1 and 2/10 vs 3 and 1/10 without it); under pixel noise 75 it fires at every check, which amounts to replanning every action (7 and 10/10 vs 6 and 8/10), see [week-5b results](#week-5b-results) |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -385,7 +385,38 @@ $PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/con
     --seed 1 --episodes 10 --resume --replan-every 2 --obs-delay 4 --delay-compensation spread
 ```
 
-Results: *to be filled in after the runs*.
+### Week-5 results
+
+Kaggle T4 x2, seed 1, the same 10 episodes and replanning every 2 actions as the plain runs, `spread` compensation
+(run folders `results/*_replan2_delay{1,2,4}_comp_seed1_ep10/`). Each row pairs the compensated run with the plain
+run at the same delay (weeks 2 and 3); the gain and its 95% interval come from the paired bootstrap over episodes
+([`results/week5_compensation.csv`](results/week5_compensation.csv), written by `scripts/make_figures.py`).
+
+| Model | Delay | Plain | Compensated | Gain [95% CI] | Median final distance, plain → compensated | Failed episodes (compensated) |
+|-------|-------|-------|-------------|---------------|--------------------------------------------|-------------------------------|
+| DINO-WM | 1 | 8/10 | 8/10 | +0.0 [+0.0, +0.0] | 2.33 → 0.33 | 4, 5 |
+| DINO-WM | 2 | 6/10 | 7/10 | +0.1 [+0.0, +0.3] | 4.05 → 0.50 | 0, 4, 5 |
+| DINO-WM | 4 | 3/10 | **7/10** | +0.4 [+0.0, +0.8] | 5.13 → 0.66 | 0, 4, 5 |
+| JEPA-WM | 1 | 9/10 | 8/10 | -0.1 [-0.3, +0.0] | 2.07 → 0.24 | 3, 5 |
+| JEPA-WM | 2 | 5/10 | **9/10** | +0.4 [+0.1, +0.7] | 4.68 → 0.42 | 3 |
+| JEPA-WM | 4 | 1/10 | **8/10** | +0.7 [+0.4, +1.0] | 5.89 → 0.49 | 3, 5 |
+
+Without delay: DINO-WM 8/10 (median 0.62, fails episodes 4 and 5), JEPA-WM 9/10 (median 0.37, fails episode 3).
+
+![Success rate against delay, with and without compensation](figures/compensation_vs_delay.png)
+
+- Catching up on the delay in imagination brings delays 2 and 4 back close to the no-delay level, for both models.
+  The paired interval excludes zero for JEPA-WM at delays 2 and 4; for DINO-WM at delay 4 it touches zero
+  (5 episodes gained, episode 5 lost).
+- The median final distance falls to 0.24-0.66 at every delay, close to the no-delay 0.37-0.62: without
+  compensation the agent ends 2 to 6 units from the goal (median), with it on the goal.
+- The remaining failures are mostly the hard episodes that also fail without delay (DINO-WM 4 and 5, JEPA-WM 3).
+- At delay 1 there was nothing to recover (8/10 and 9/10 already); one JEPA-WM episode (5) is lost, within noise.
+- The compensation adds no plans (3 per episode), only a few imagined model steps before each: about 1,200 s per
+  episode for DINO-WM and 790 s for JEPA-WM on a T4.
+- Caveats: one seed and 10 episodes; the delay and the executed actions are known exactly; the models were trained on
+  data whose step differs from the simulator's (see [`docs/progress.md`](docs/progress.md#8-limitations-to-state-in-the-report)).
+  DreamerV3 was not run with compensation: at 1/10 without delay, a gain could not be measured.
 
 ## Week 5b: replanning when prediction and image disagree
 
@@ -419,7 +450,31 @@ $PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/con
     --seed 1 --episodes 10 --resume --replan-every 2 --obs-delay 4 --replan-on-surprise <threshold>
 ```
 
-Results: *to be filled in after the runs*.
+### Week-5b results
+
+Colab Pro T4, seed 1, 10 episodes, replanning at least every 2 actions, without delay compensation (run folders
+`results/*_replan2_{delay4,noise75}_surprise_seed1_ep10/`, calibration in `results/*_surpriselog_seed101_ep5/`).
+Each run is compared with the plain run at the same setting (weeks 2 and 3).
+
+| Model | Setting | Plain | With surprise check | Plans per episode (plain: 3) | Checks that triggered | Threshold |
+|-------|---------|-------|---------------------|------------------------------|-----------------------|-----------|
+| DINO-WM | delay 4 | 3/10 | 1/10 | 3.5 | 6 of 31 | 0.0217 |
+| JEPA-WM | delay 4 | 1/10 | 2/10 | 3.8 | 9 of 31 | 0.0423 |
+| DINO-WM | pixel noise 75 | 6/10 | 7/10 | 6.0 | 50 of 50 | 0.0217 |
+| JEPA-WM | pixel noise 75 | 8/10 | 10/10 | 6.0 | 50 of 50 | 0.0423 |
+
+Calibration (5 clean validation episodes, 15 distances per model): DINO-WM median 0.011, maximum 0.49; JEPA-WM median
+0.019, maximum 0.82. The thresholds are their 75th percentiles.
+
+- **Delay 4: no gain.** The check compares the prediction and the observation of the *same* past step, so a correct
+  but stale observation is not a surprise, by design; it fires on 19% and 29% of the checks, and the extra plans
+  start from the same stale observation. 1/10 and 2/10 against 3/10 and 1/10 is within noise. The delay has to be
+  caught up (week 5), not detected.
+- **Pixel noise 75: the check always fires.** The noisy image's encoding is always farther from the prediction than
+  the threshold, so the agent replans after every action: this measures replanning every action (twice the
+  planning cost) rather than surprise detection. It gains one and two episodes, within noise.
+- Not tested: a threshold calibrated under noise, the check combined with the delay compensation, and paired
+  bootstrap intervals for these runs.
 
 ## Running from a shell
 

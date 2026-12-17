@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,0,1,False,20.734621620463074,0.0,1807.946,cem,6,300,30,4,0.0,0.0,0.0,0,20.595165252685547,2,none,0,on,4,1
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,1,2,False,5.069465627598799,0.0,1465.827,cem,6,300,30,4,0.0,0.0,0.0,0,3.731560230255127,2,none,0,on,3,0
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,2,3,False,5.131798299894109,0.0,1461.776,cem,6,300,30,4,0.0,0.0,0.0,0,5.561631202697754,2,none,0,on,3,0
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,3,4,False,20.317446040302148,0.0,1464.798,cem,6,300,30,4,0.0,0.0,0.0,0,19.874435424804688,2,none,0,on,3,0
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,4,5,False,46.37304683698565,0.0,1465.337,cem,6,300,30,4,0.0,0.0,0.0,0,50.78330993652344,2,none,0,on,3,0
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,5,6,False,7.91862133487236,0.0,1523.318,cem,6,300,30,4,0.0,0.0,0.0,0,15.428018569946289,2,none,0,on,4,1
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,6,7,False,12.602740152438033,0.0,1519.289,cem,6,300,30,4,0.0,0.0,0.0,0,4.326779365539551,2,none,0,on,4,1
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,7,8,True,3.0443677282516286,0.0,1466.369,cem,6,300,30,4,0.0,0.0,0.0,0,11.78703498840332,2,none,0,on,3,0
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,8,9,False,5.742861421367732,0.0,1811.963,cem,6,300,30,4,0.0,0.0,0.0,0,4.866857051849365,2,none,0,on,4,2
+dino_wm_wall_replan2_delay4_surprise_seed1_ep10,dino_wm_wall,wall,1,9,10,False,8.09196924625149,0.0,1521.575,cem,6,300,30,4,0.0,0.0,0.0,0,5.284940719604492,2,none,0,on,4,1
