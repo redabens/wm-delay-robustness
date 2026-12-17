@@ -1,0 +1,6 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+jepa_wm_wall_replan2_surpriselog_seed101_ep5,jepa_wm_wall,wall,101,0,10201,True,0.26790513001549743,0.0,798.984,cem,6,300,30,0,0.0,0.0,0.0,0,0.2679049074649811,2,none,0,log,3,0
+jepa_wm_wall_replan2_surpriselog_seed101_ep5,jepa_wm_wall,wall,101,1,10302,False,15.120413847329537,0.0,808.959,cem,6,300,30,0,0.0,0.0,0.0,0,15.120415687561035,2,none,0,log,3,0
+jepa_wm_wall_replan2_surpriselog_seed101_ep5,jepa_wm_wall,wall,101,2,10403,True,0.2863586159585202,0.0,809.294,cem,6,300,30,0,0.0,0.0,0.0,0,0.2863592207431793,2,none,0,log,3,0
+jepa_wm_wall_replan2_surpriselog_seed101_ep5,jepa_wm_wall,wall,101,3,10504,True,1.0575610147784342,0.0,810.391,cem,6,300,30,0,0.0,0.0,0.0,0,1.0575594902038574,2,none,0,log,3,0
+jepa_wm_wall_replan2_surpriselog_seed101_ep5,jepa_wm_wall,wall,101,4,10605,True,0.03804756922176331,0.0,807.535,cem,6,300,30,0,0.0,0.0,0.0,0,0.03804834559559822,2,none,0,log,3,0

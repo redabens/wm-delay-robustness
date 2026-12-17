@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-16 (PointMaze code for issues #20 and #21, after PR #52; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-17 (week-5 and week-5b results, after PR #53; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -53,8 +53,14 @@ Last updated: 2026-12-16 (PointMaze code for issues #20 and #21, after PR #52; D
 | 2026-12-16 | - | Replanning on surprise approved (plan in thread "Tester les corrections du retard"): threshold from validation episodes, delay 4 and noise 75 first | - |
 | 2026-12-16 | [#51](https://github.com/redabens/wm-delay-robustness/pull/51) | Week-5b code: replan when the prediction and the received observation disagree (`surprise.py`, `--replan-on-surprise`, `surprise_threshold.py`), `week5b_replan_on_surprise.ipynb`; runs pending | `da34cb7` |
 | 2026-12-16 | issues [#14](https://github.com/redabens/wm-delay-robustness/issues/14), [#15](https://github.com/redabens/wm-delay-robustness/issues/15), [#17](https://github.com/redabens/wm-delay-robustness/issues/17) | Closed: their work was merged in #42, #44, #45, #47 and #50 | - |
-| 2026-12-16 | [#52](https://github.com/redabens/wm-delay-robustness/pull/52) | Latent drift against delay (issue #19): `src/wmdelay/drift.py`, `measure_drift.py`, `plot_drift.py`, `week4_latent_drift.ipynb`; run pending | - |
-| 2026-12-16 | this PR | PointMaze (issues #20, #21): `WITH_POINTMAZE=1` in `setup_env.sh` (MuJoCo 2.1, mujoco-py, D4RL, NumPy < 2), `configs/pointmaze_dino_wm_baseline.yaml`, `make_figures.py --env pointmaze`, `week4_pointmaze.ipynb`; runs pending | - |
+| 2026-12-16 | [#52](https://github.com/redabens/wm-delay-robustness/pull/52) | Latent drift against delay (issue #19): `src/wmdelay/drift.py`, `measure_drift.py`, `plot_drift.py`, `week4_latent_drift.ipynb`; run pending | `54afe83` |
+| 2026-12-16 | [#53](https://github.com/redabens/wm-delay-robustness/pull/53) | PointMaze (issues #20, #21): `WITH_POINTMAZE=1` in `setup_env.sh` (MuJoCo 2.1, mujoco-py, D4RL, NumPy < 2), `configs/pointmaze_dino_wm_baseline.yaml`, `make_figures.py --env pointmaze`, `week4_pointmaze.ipynb`; runs pending | `25306f1` |
+| 2026-12-17 | Kaggle `week5-delay-compensation` v1 (end) | Delays 4 and 2 with compensation: DINO-WM 7/10 and 7/10, JEPA-WM 8/10 and 9/10 (see [W5](#w5-delay-compensation)). 24,256 s; the last cell (zip) failed because `*_comp*` also matched `week5_compensation.csv`; runs and table intact | code `82f72ff` |
+| 2026-12-17 | Kaggle `week5-delay-compensation` v2 | "delay 1, resumes v1": v1 output added as input, delay 1 only: DINO-WM 8/10, JEPA-WM 8/10; 11,995 s; zip cell fixed in the Kaggle copy | code `25306f1` |
+| 2026-12-17 | - | Week 5b run on the author's Colab Pro subscription (already paid, no extra compute units) instead of Kaggle, whose weekly quota went to week 5 | - |
+| 2026-12-17 | Colab `week5b_surprise_dino_wm` | DINO-WM: calibration (threshold 0.0217), delay 4 with the check 1/10, pixel noise 75 7/10 (see [W5b](#w5b-replanning-on-surprise)) | code `da34cb7` |
+| 2026-12-17 | Colab `week5b_surprise_jepa_wm` | JEPA-WM: calibration (threshold 0.0423), delay 4 2/10, pixel noise 75 10/10 | code `25306f1` |
+| 2026-12-17 | this PR | Week-5 and 5b results in git (12 run folders, `week5_compensation.csv`, `compensation_vs_delay.png`); notebooks: zip-cell fix and automatic `RESUME_FROM` on Kaggle | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -235,6 +241,74 @@ Findings to report:
 - The diagnosis rules out the frames, the planner inputs and the use of actions. The first costs (`goal_posterior`, `feat_l2`) did not rank plans by real distance (0/10); `proprio_l2` does, but the model's position estimate (2 to 6 units off) is about the size of the 4.5 success radius.
 - The dataset's step (0.68 x action) differs from the simulator's (2 x action). Kept as is and stated as a limitation (section 8).
 
+### W5: delay compensation
+
+Kaggle notebook `week5-delay-compensation`, Tesla T4 x2, seed 1, 10 episodes, replanning every 2 actions,
+`--delay-compensation spread`. Code: `82f72ff` for delays 2 and 4 (version 1), `25306f1` for delay 1 (version 2,
+same compensation code). All `summary.json` files are `"complete": true` with `"resumed_episodes": 0`. Runs at delays
+2 and 4 predate the surprise check, so their files have no `replan_trigger`, `plan_calls` or `surprise_replans`.
+
+| ID | Model | Delay | Success | Failed episodes | Median final dist. | Time per episode | Imagined steps per episode | Run folder |
+|----|-------|-------|---------|-----------------|--------------------|------------------|----------------------------|------------|
+| W5-d1 | DINO-WM | 1 | 8/10 | 4, 5 | 0.33 | 1,176 s | 2 | `dino_wm_wall_replan2_delay1_comp_seed1_ep10` |
+| W5-d2 | DINO-WM | 2 | 7/10 | 0, 4, 5 | 0.50 | 1,204 s | 4 | `dino_wm_wall_replan2_delay2_comp_seed1_ep10` |
+| W5-d4 | DINO-WM | 4 | 7/10 | 0, 4, 5 | 0.66 | 1,204 s | 8 | `dino_wm_wall_replan2_delay4_comp_seed1_ep10` |
+| W5-j1 | JEPA-WM | 1 | 8/10 | 3, 5 | 0.24 | 803 s | 2 | `jepa_wm_wall_replan2_delay1_comp_seed1_ep10` |
+| W5-j2 | JEPA-WM | 2 | 9/10 | 3 | 0.42 | 783 s | 4 | `jepa_wm_wall_replan2_delay2_comp_seed1_ep10` |
+| W5-j4 | JEPA-WM | 4 | 8/10 | 3, 5 | 0.49 | 783 s | 8 | `jepa_wm_wall_replan2_delay4_comp_seed1_ep10` |
+
+Paired with the plain run at the same delay (`results/week5_compensation.csv`, paired bootstrap, 95%):
+
+| Model | Delay | Plain → compensated | Success gain | Median distance gain |
+|-------|-------|---------------------|--------------|----------------------|
+| DINO-WM | 1 | 8 → 8/10 | +0.0 [+0.0, +0.0] | -2.00 [-3.88, -0.91] |
+| DINO-WM | 2 | 6 → 7/10 | +0.1 [+0.0, +0.3] | -3.55 [-13.74, -1.21] |
+| DINO-WM | 4 | 3 → 7/10 | +0.4 [+0.0, +0.8] | -4.47 [-13.57, +17.58] |
+| JEPA-WM | 1 | 9 → 8/10 | -0.1 [-0.3, +0.0] | -1.83 [-3.03, +6.84] |
+| JEPA-WM | 2 | 5 → 9/10 | +0.4 [+0.1, +0.7] | -4.25 [-5.66, -1.85] |
+| JEPA-WM | 4 | 1 → 8/10 | +0.7 [+0.4, +1.0] | -5.40 [-7.45, +2.05] |
+
+Findings to report:
+
+- Rolling the world model over the actions sent since the delayed observation restores delays 2 and 4 to near the
+  no-delay level (DINO-WM 8/10, JEPA-WM 9/10) without retraining or changing the planner.
+- The final distance drops to the no-delay range (medians 0.24 to 0.66 against 0.37 to 0.62 without delay): the
+  stale view, not the model, was what kept the agent 2 to 6 units short.
+- DINO-WM at delay 4: episodes 1, 2, 3, 6 and 9 gained, episode 5 lost (plain successes 5, 7, 8). The remaining
+  failures are the hard episodes (DINO-WM 4 and 5, JEPA-WM 3), plus DINO-WM 0 and JEPA-WM 5 (17 to 20 units).
+- Delay 1: nothing to recover; JEPA-WM loses episode 5 (19.7 units), within noise.
+
+### W5b: replanning on surprise
+
+Colab Pro, one Tesla T4, `week5b_replan_on_surprise.ipynb` (one copy per model in Drive), seed 1, 10 episodes,
+without delay compensation. Code: `da34cb7` (DINO-WM), `25306f1` (JEPA-WM, same surprise code). Thresholds: 75th
+percentile of the calibration distances, DINO-WM 0.02167, JEPA-WM 0.04232. All runs complete, nothing resumed.
+
+| ID | Model | Setting | Success | Failed episodes | Plans (checks triggered) | Time per episode | Run folder |
+|----|-------|---------|---------|-----------------|--------------------------|------------------|------------|
+| W5b-cal-d | DINO-WM | calibration, seed 101, 5 episodes, clean, `log` | 5/5 | - | 15 (15 checks, recorded only) | 1,461 s | `dino_wm_wall_replan2_surpriselog_seed101_ep5` |
+| W5b-cal-j | JEPA-WM | same | 4/5 | 1 | 15 (15 checks, recorded only) | 807 s | `jepa_wm_wall_replan2_surpriselog_seed101_ep5` |
+| W5b-d4 | DINO-WM | delay 4 | 1/10 | all but 7 | 35 (6 of 31) | 1,551 s | `dino_wm_wall_replan2_delay4_surprise_seed1_ep10` |
+| W5b-j4 | JEPA-WM | delay 4 | 2/10 | all but 2, 9 | 38 (9 of 31) | 887 s | `jepa_wm_wall_replan2_delay4_surprise_seed1_ep10` |
+| W5b-dn | DINO-WM | pixel noise 75 | 7/10 | 0, 3, 4 | 60 (50 of 50) | 2,494 s | `dino_wm_wall_replan2_noise75_surprise_seed1_ep10` |
+| W5b-jn | JEPA-WM | pixel noise 75 | 10/10 | - | 60 (50 of 50) | 1,387 s | `jepa_wm_wall_replan2_noise75_surprise_seed1_ep10` |
+
+Calibration distances (15 per model, at simulator steps 5, 15, 25): DINO-WM median 0.011, 4 values above 0.02
+(0.025, 0.028, 0.100, 0.494); JEPA-WM median 0.019, largest 0.227 (episode 2, step 15), 0.633 and 0.820 (episode 1, steps 15 and 25; the episode
+that fails).
+
+Findings to report:
+
+- Under delay 4 the check fires on 19% (DINO-WM) and 29% (JEPA-WM) of the checks, close to the 25% expected on clean
+  episodes: it compares the prediction and the observation of the same past step, so staleness alone is not a
+  surprise. The extra plans start from the same stale observation; 1/10 and 2/10 against 3/10 and 1/10 plain is
+  within noise. DINO-WM's episodes 1 and 2 end 5.1 units from the goal, just outside the 4.5 radius.
+- Under pixel noise 75 every check fires (50 of 50 for both models), so the agent replans after every action
+  (6 plans per episode instead of 3, about twice the GPU time). The gain (6 → 7/10, 8 → 10/10) is within noise and
+  measures replanning every action, not the detection of model errors.
+- The threshold was calibrated on clean images; a noise-aware threshold and the check combined with the delay
+  compensation were not tested.
+
 ## 4. Decisions and their reasons
 
 | Decision | Reason | Where decided |
@@ -260,6 +334,7 @@ Findings to report:
 | Keep the dataset/simulator step mismatch as is, as a written limitation, and report DreamerV3 at 1/10 | Fixing it means retraining or rescaling actions for every model, outside the 6-week plan; the protocol is the same for the three models | same thread, 2026-12-16 |
 | Second week-5 correction = replan early when the 1-step prediction and the received observation disagree, on top of replanning every 2 actions | Only adds plans, so it cannot plan from older states than the plain runs; the check compares two states of the same past step, so it stays valid under a known delay; the extra plans also measure the cost | thread "Tester les corrections du retard", 2026-12-16 |
 | Surprise threshold = 75th percentile of the distances on 5 clean validation episodes (seed 101), one per model | Fixed before any test run, so the 10 test episodes play no part in it; about a quarter of clean checks would trigger, which keeps the extra GPU time moderate | same thread |
+| Week 5b on Colab Pro (the author's existing subscription, no extra purchase), one notebook copy per model | Kaggle's weekly GPU quota went to week 5; Colab Pro gives one GPU session at a time, so DINO-WM then JEPA-WM | thread "Tester les corrections du retard", 2026-12-17 |
 
 ## 5. Bugs and caveats found along the way
 
@@ -270,6 +345,8 @@ Findings to report:
 - **Colab disconnects**: the old-code delay-2 run stopped after 4 of 10 episodes (2 successes) when the runtime disconnected overnight (last write 2026-12-15 01:54 UTC). Resume would have made this cheap; the rerun started from scratch anyway because the code had changed.
 - **DreamerV3 planning cost** (PR #49): the first run planned 0/10 with `goal_posterior` and `feat_l2`; the diagnosis showed these costs barely follow the real final distance. Not a code bug in the planner or the adapter: frames, inputs and actions were checked.
 - **Dataset step vs simulator step** (PR #49, check 0): in `wall_single` the dot moves by about 0.68 x the stored action per step, the simulator by 2 x the action. Found while replaying dataset actions in the simulator; kept as a limitation.
+- **Week-5 zip cell** (2026-12-17): `MERGED.glob("*_comp*")` also matched `week5_compensation.csv`, so `copytree` failed after the table and figure were written; Kaggle marked version 1 as failed, but its runs and output were intact. Fixed in this PR (directories only). Version 2 found the previous output with an automatic `RESUME_FROM`, now in the week-5 and week-5b notebooks.
+- **`surprise_thresholds.json` on Drive**: each per-model notebook copy rewrites it with its own model only (the Drive copy holds JEPA-WM's). The thresholds are also in every run's `summary.json` (`surprise_threshold`), so the file is not in git.
 - **Seed sensitivity**: the same 10 episode seeds gave 6/10 before and 8/10 after the seeding change (episodes 3 and 9 flipped). Differences of one or two episodes out of 10 are within noise.
 
 ## 6. Google Drive inventory
@@ -350,6 +427,8 @@ There are no logs for the week-1 runs (the week-1 notebook prints to the cell ou
 | W1-a (6/10) | local clone on the author's PC and the project files (it predates Drive saving) |
 | Live sweep logs | `sweep_logs/` on the runtime disk, copied to Drive `logs/` every minute |
 | W3 Kaggle runs (5 runs) | Kaggle notebook output, version "week3 kaggle_t4 runs"; `summary.json` and `episodes.csv` copied to git in PR #45. Not on Drive. |
+| W5 runs (6 runs) | Kaggle notebook `week5-delay-compensation` output (versions 1 and 2, `week5_results_seed1.zip` in version 2); `summary.json`, `episodes.csv`, `eval_config.yaml` copied to git in this PR. Not on Drive. |
+| W5b runs (6 runs) | Drive `MyDrive/wm-delay-robustness/week5b_results/` (not re-listed in this section): run folders with `episodes/` videos, `logs/`, `surprise_thresholds.json`. `summary.json`, `episodes.csv`, `eval_config.yaml` and `surprise_checks.csv` copied to git in this PR. |
 
 ## 7. Planned work
 
@@ -383,29 +462,29 @@ remain possible.
 - First run (2026-12-16, Kaggle, 3.6 GPU hours): training complete, planning 0/10 everywhere. Diagnosed with [`notebooks/week4_dreamerv3_diagnose.ipynb`](../notebooks/week4_dreamerv3_diagnose.ipynb) on the same trained model (PR #49), then the test episodes were planned again with `proprio_l2`.
 - Status: done (this PR). #39: training files and 10 clean episodes (1/10); #40: delay sweep (1, 0, 2, 0 out of 10); #41: DreamerV3 in `success_vs_delay.png`, `success_overview.png` and the table. Results in [W4](#w4-dreamerv3-baseline).
 
-### Week 5: delay compensation (code in this PR)
+### Week 5: delay compensation (code in PR #48, results in this PR)
 
 | Model | Delay | Compensation | Settings | Status |
 |-------|-------|--------------|----------|--------|
-| DINO-WM | 1, 2, 4 | spread | 3 | pending |
-| JEPA-WM | 1, 2, 4 | spread | 3 | pending |
-| DreamerV3 | 1, 2, 4 | spread | 3 | optional; at 1/10 without delay a gain would be hard to measure |
+| DINO-WM | 1, 2, 4 | spread | 3 | done (W5): 8, 7, 7/10 |
+| JEPA-WM | 1, 2, 4 | spread | 3 | done (W5): 8, 9, 8/10 |
+| DreamerV3 | 1, 2, 4 | spread | 3 | not run; at 1/10 without delay a gain would be hard to measure |
 
 - Same seed, episodes and replanning as the plain runs (W2, W3); each compensated run is paired with the plain run at the same delay. Delay 0 needs no run (identical by construction).
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
 - Then, optionally: replan when the model's prediction and the new image disagree (week 5b below).
 
-### Week 5b: replanning on surprise (approved 2026-12-16, code in this PR)
+### Week 5b: replanning on surprise (approved 2026-12-16, code in PR #51, results in this PR)
 
 | Model | Setting | Trigger | Episodes | Status |
 |-------|---------|---------|----------|--------|
-| DINO-WM, JEPA-WM | clean, validation seed 101 | `log` (calibration: records only) | 5 | pending |
-| DINO-WM, JEPA-WM | delay 4 | on, 75th percentile of the calibration | 10 | pending |
-| DINO-WM, JEPA-WM | pixel noise 75 | same | 10 | pending |
+| DINO-WM, JEPA-WM | clean, validation seed 101 | `log` (calibration: records only) | 5 | done (W5b) |
+| DINO-WM, JEPA-WM | delay 4 | on, 75th percentile of the calibration | 10 | done (W5b): 1/10, 2/10 |
+| DINO-WM, JEPA-WM | pixel noise 75 | same | 10 | done (W5b): 7/10, 10/10 |
 | DINO-WM, JEPA-WM | clean | same | 10 | optional |
 
 - Paired with the plain `replan2` runs at the same setting (W2, W3); `plan_calls` per episode measures the cost (3 without surprise).
-- Notebook: [`notebooks/week5b_replan_on_surprise.ipynb`](../notebooks/week5b_replan_on_surprise.ipynb), Kaggle T4 x2, in two versions: calibration + delay 4 (about 6 to 9 h), then noise 75 (4 to 7 h 30). Next week's GPU quota.
+- Notebook: [`notebooks/week5b_replan_on_surprise.ipynb`](../notebooks/week5b_replan_on_surprise.ipynb), run on Colab Pro (one T4) instead of Kaggle: DINO-WM from 2026-12-16 23:10 to about 12:00 UTC the next day, JEPA-WM on 2026-12-17 from about 13:30 to 20:53 UTC.
 - Expected limits: the check compares the latest observation, which is `K` steps old under delay `K` (at delay 4 it shows only 1 step of the plan's first action); pixel noise also raises the distance and may cause plans that are not needed; 5 calibration episodes give 15 distances per model, so the threshold is coarse.
 
 ## 8. Limitations to state in the report
@@ -423,6 +502,8 @@ remain possible.
 - The delay compensation and the surprise check roll the *learned* model forward. Trained on `wall_single` (about 0.68 x action per step) and run in the simulator (2 x action), the models may catch up only part of the real displacement, and their 1-step predictions are off by the same mismatch; the surprise threshold is measured in the simulator, so it includes this error.
 - DreamerV3 plans poorly on Wall (1/10 without delay), so its delay sweep says nothing about a reconstruction model's robustness to delay; it is a single training run with default settings, not a tuned baseline.
 - The Wall dataset (`wall_single`) moves the dot by about 0.68 x the action per step, the simulator by 2 x the action. Every model trained on it plans in a simulator whose dynamics differ from its training data; the protocol is the same for all three models, and the mismatch is not corrected.
+- The week-5b runs used Colab Pro T4s, the plain runs they are compared with Colab or Kaggle T4s (same GPU model).
+- The surprise check cannot see a delay by construction (it compares the same past step), and its threshold, calibrated on clean images, is exceeded at every check under pixel noise 75: in this setting it adds plans but does not select them.
 - DreamerV3 sees 64 x 64 images (its usual resolution) where DINO-WM and JEPA-WM see 224 x 224, is trained by us with one seed and the default dreamerv3-torch settings (no tuning), and plans with a cost adapted to an RSSM (chosen on validation episodes), not DINO-WM's exact objective.
 
 ## How to update this file

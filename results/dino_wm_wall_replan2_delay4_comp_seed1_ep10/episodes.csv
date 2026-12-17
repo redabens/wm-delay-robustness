@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,0,1,False,20.314483864489418,0.0,1202.248,cem,6,300,30,4,0.0,0.0,0.0,0,20.53734016418457,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,1,2,True,0.3494267221840761,0.0,1204.806,cem,6,300,30,4,0.0,0.0,0.0,0,3.735797882080078,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,2,3,True,0.4793162413401316,0.0,1205.206,cem,6,300,30,4,0.0,0.0,0.0,0,5.051843643188477,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,3,4,True,0.3299420443791567,0.0,1204.928,cem,6,300,30,4,0.0,0.0,0.0,0,4.99074649810791,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,4,5,False,50.250146143000514,0.0,1203.001,cem,6,300,30,4,0.0,0.0,0.0,0,52.506649017333984,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,5,6,False,44.88268796590389,0.0,1202.235,cem,6,300,30,4,0.0,0.0,0.0,0,40.976097106933594,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,6,7,True,0.4145178746469591,0.0,1203.201,cem,6,300,30,4,0.0,0.0,0.0,0,5.940048694610596,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,7,8,True,3.516506442070388,0.0,1204.124,cem,6,300,30,4,0.0,0.0,0.0,0,9.6133394241333,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,8,9,True,0.8330219173839486,0.0,1204.161,cem,6,300,30,4,0.0,0.0,0.0,0,9.3191556930542,2,spread,8
+dino_wm_wall_replan2_delay4_comp_seed1_ep10,dino_wm_wall,wall,1,9,10,True,0.30096497269316913,0.0,1204.453,cem,6,300,30,4,0.0,0.0,0.0,0,3.7548649311065674,2,spread,8
