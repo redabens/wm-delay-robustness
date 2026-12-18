@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,0,1,True,2.616478791481051,0.0,1043.891,cem,6,300,30,4,0.0,0.0,0.0,0,4.994201183319092,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,1,2,True,1.6585370771433616,0.0,1053.005,cem,6,300,30,4,0.0,0.0,0.0,0,3.445815324783325,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,2,3,True,5.753201949058226,0.0,1051.114,cem,6,300,30,4,0.0,0.0,0.0,0,5.095426082611084,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,3,4,True,0.8709301005886798,0.0,1052.366,cem,6,300,30,4,0.0,0.0,0.0,0,2.747556447982788,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,4,5,True,2.5506613579721775,0.0,1050.857,cem,6,300,30,4,0.0,0.0,0.0,0,2.1017909049987793,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,5,6,False,2.577329189273955,0.0,1052.665,cem,6,300,30,4,0.0,0.0,0.0,0,2.2756259441375732,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,6,7,True,1.7969083279456954,0.0,1050.813,cem,6,300,30,4,0.0,0.0,0.0,0,5.831340312957764,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,7,8,True,1.359453245347128,0.0,1050.89,cem,6,300,30,4,0.0,0.0,0.0,0,2.5295045375823975,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,8,9,True,3.269764847267976,0.0,1050.792,cem,6,300,30,4,0.0,0.0,0.0,0,0.4686342477798462,2,spread,8,none,0,0
+dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10,dino_wm_pointmaze,pointmaze,1,9,10,True,4.718297767718589,0.0,1049.863,cem,6,300,30,4,0.0,0.0,0.0,0,0.9135549664497375,2,spread,8,none,0,0
