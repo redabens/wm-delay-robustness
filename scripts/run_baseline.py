@@ -8,7 +8,9 @@ The observations given to the planner can be delayed, noisy or dropped (``--obs-
 ``src/wmdelay/perturb.py``), and ``--replan-every`` makes the agent replan during the episode. Without these
 options the run is the clean week-1 baseline. ``--delay-compensation`` makes the agent catch up on the delay in
 imagination before each plan (``src/wmdelay/compensation.py``), and ``--replan-on-surprise`` makes it replan early
-when its prediction and the received observation disagree (``src/wmdelay/surprise.py``).
+when its prediction and the received observation disagree (``src/wmdelay/surprise.py``). For the week-6 video,
+``--only-episodes`` replays chosen episodes of a run with their usual seeds and ``--save-trajectory`` records the true
+and the seen position at every simulator step (``src/wmdelay/trajectory.py``).
 
 Each episode is seeded on its own, and the CSV is rewritten after every episode, so an interrupted run can be
 continued with ``--resume``: finished episodes are skipped and the summary covers all of them.
@@ -20,6 +22,8 @@ Examples:
     python scripts/run_baseline.py --replan-every 2 --replan-on-surprise log --seed 101 --episodes 5 --resume
     python scripts/run_baseline.py --replan-every 2 --obs-delay 4 --replan-on-surprise 0.42 --resume
     python scripts/run_baseline.py --config configs/wall_dreamerv3.yaml --checkpoint <train run>/model.pt --resume
+    python scripts/run_baseline.py --config configs/wall_jepa_wm.yaml --seed 1 --episodes 10 --only-episodes 4 \
+        --replan-every 2 --obs-delay 4 --save-trajectory --run-name video_jepa_wm_wall_replan2_delay4_seed1_ep4
 """
 
 from __future__ import annotations
@@ -58,6 +62,7 @@ from wmdelay.surprise import (  # noqa: E402
     read_checks,
     write_checks,
 )
+from wmdelay.trajectory import TrajectoryRecorder  # noqa: E402
 
 log = logging.getLogger("run_baseline")
 
@@ -122,6 +127,20 @@ def parse_args() -> argparse.Namespace:
         help="follow each plan one action at a time (at most --replan-every actions) and replan early when the "
         "latent distance between the model's prediction and the received observation exceeds THRESHOLD; 'log' "
         "only records the distances (to set the threshold), the agent then plans as with --replan-every",
+    )
+    p.add_argument(
+        "--only-episodes",
+        type=int,
+        nargs="+",
+        metavar="I",
+        help="run only these episode indices (0-based) of the run, each with its usual episode seed, so the result "
+        "is the one the full run gets (week-6 video); combine with --run-name",
+    )
+    p.add_argument(
+        "--save-trajectory",
+        action="store_true",
+        help="also write trajectory.csv and trajectory_layout.json: true position, position the planner saw and "
+        "action at every simulator step (see src/wmdelay/trajectory.py)",
     )
     p.add_argument(
         "--smoke",
@@ -262,6 +281,11 @@ def main() -> None:
     except ValueError as e:
         sys.exit(f"Cannot resume {run_dir}: {e}")
     todo = remaining_episodes(total_episodes, completed)
+    if args.only_episodes:
+        bad = sorted(set(args.only_episodes) - set(range(total_episodes)))
+        if bad:
+            sys.exit(f"--only-episodes {bad}: the run has episodes 0 to {total_episodes - 1}")
+        todo = [ep for ep in todo if ep in set(args.only_episodes)]
     eval_cfg_path = run_dir / "eval_config.yaml"
     save_yaml(eval_cfg, eval_cfg_path)
     log.info("Run %s -> %s", run_id, run_dir)
@@ -372,7 +396,11 @@ def main() -> None:
         patch_planner_cost_function(agent.planner, args.cem_chunk_size)
     # The planner sees the world through this channel; goals and success checks use the true simulator.
     # With no perturbation the channel passes observations through unchanged.
-    env = PerturbedObservationEnv(make_env(cfg), ObservationChannel(perturbation))
+    recorder = None
+    if args.save_trajectory:
+        recorder = TrajectoryRecorder()
+        recorder.load(run_dir, {r.episode for r in completed})
+    env = PerturbedObservationEnv(make_env(cfg), ObservationChannel(perturbation), recorder)
     evaluator = PlanEvaluator(cfg, agent)
     patch_set_episode(evaluator, env)
     compensator = None
@@ -418,6 +446,8 @@ def main() -> None:
             compensator.reset()
         if replanner is not None:
             replanner.reset(ep)
+        if recorder is not None:
+            recorder.begin(ep)
         start = time.time()
         out = evaluator.eval(cfg, agent, env, task_idx=0, ep=ep)
         torch.cuda.synchronize()
@@ -459,6 +489,8 @@ def main() -> None:
         results.sort(key=lambda r: r.episode)
         if replanner is not None:  # before episodes.csv: a resumed run never misses the checks of a done episode
             write_checks(sorted(replanner.checks, key=lambda c: (c.episode, c.sim_step)), checks_path)
+        if recorder is not None:  # before episodes.csv, like the surprise checks
+            recorder.write(run_dir)
         write_csv(results, csv_path)  # rewrite after each episode: survives a Colab disconnect
         summary = write_summary(results, load_time)
         log.info(

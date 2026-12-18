@@ -177,14 +177,17 @@ class PerturbedObservationEnv:
 
     The wrapper also keeps the simulator actions executed in the episode, so the agent can tell which actions it
     sent after the observation it sees (:meth:`actions_since_observation`, used by ``wmdelay.compensation``).
+    With a ``recorder`` (``wmdelay.trajectory.TrajectoryRecorder``, ``--save-trajectory``) it also records the true
+    position, the step the planner saw and the action of every simulator step.
     """
 
-    _OWN_ATTRS = frozenset({"env", "channel", "executed_actions"})
+    _OWN_ATTRS = frozenset({"env", "channel", "executed_actions", "recorder"})
 
-    def __init__(self, env: Any, channel: ObservationChannel):
+    def __init__(self, env: Any, channel: ObservationChannel, recorder: Any = None):
         object.__setattr__(self, "env", env)
         object.__setattr__(self, "channel", channel)
         object.__setattr__(self, "executed_actions", [])
+        object.__setattr__(self, "recorder", recorder)
 
     def __getattr__(self, name: str) -> Any:  # only called for attributes not found on the wrapper
         return getattr(self.env, name)
@@ -218,12 +221,16 @@ class PerturbedObservationEnv:
 
     def step_multiple(self, actions: Any) -> tuple[list, list, list, list]:
         obses, rewards, dones, infos = self.env.step_multiple(actions)
+        executed = []
         for action in actions[: len(obses)]:  # step_multiple stops early when the episode ends
             row = action.detach().cpu().numpy() if hasattr(action, "detach") else np.asarray(action)
-            self.executed_actions.append(row.reshape(-1))
+            executed.append(row.reshape(-1))
+        self.executed_actions.extend(executed)
         seen_obses, seen_infos = [], []
-        for obs, info in zip(obses, infos, strict=True):
+        for obs, info, action in zip(obses, infos, executed, strict=True):
             visual, proprio = self.channel.step(obs, info["proprio"])
+            if self.recorder is not None:
+                self.recorder.step(info["state"], self.channel.delivered_step, action)
             seen_info = copy.copy(info)  # shallow: keeps the type (jepa-wms uses a defaultdict)
             seen_info["proprio"] = proprio
             seen_obses.append(visual)
@@ -250,6 +257,12 @@ def patch_set_episode(evaluator: Any, env: PerturbedObservationEnv) -> None:
     def set_episode(self: Any, cfg: Any, agent: Any, env_arg: Any, ep_seed: int, task_idx: int = -1) -> Any:
         init_obs, goal_obs, expert_obses, expert_success = original(cfg, agent, env_arg, ep_seed, task_idx=task_idx)
         visual, proprio = env.start_episode(init_obs["visual"], init_obs["proprio"], ep_seed)
+        if env.recorder is not None:
+            from wmdelay.trajectory import find_wall_layout
+
+            goal = getattr(self, "state_g", None)  # true goal state (random_state goals), else the goal's proprio
+            goal = goal_obs["proprio"] if goal is None else goal
+            env.recorder.start(init_obs["proprio"], goal, find_wall_layout(env.env))
         return _with_visual_proprio(init_obs, visual, proprio), goal_obs, expert_obses, expert_success
 
     evaluator.set_episode = types.MethodType(set_episode, evaluator)

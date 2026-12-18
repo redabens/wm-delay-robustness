@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-18 (week-6 report, after PR #55; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-18 (week-6 report, after PRs #56 and #58; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -63,7 +63,9 @@ Last updated: 2026-12-18 (week-6 report, after PR #55; Drive listed on 2026-12-1
 | 2026-12-17 | [#54](https://github.com/redabens/wm-delay-robustness/pull/54) | Week-5 and 5b results in git (12 run folders, `week5_compensation.csv`, `compensation_vs_delay.png`); notebooks: zip-cell fix and automatic `RESUME_FROM` on Kaggle | `07cd254` |
 | 2026-12-17 | Colab `week4_pointmaze` (with a drift cell) | One Colab Pro T4 session: latent drift for DINO-WM and JEPA-WM (2 min), then the 5 PointMaze runs (21:43 to 09:25 UTC). Drive was not mounted (the consent prompt timed out), so the results stayed on the runtime disk and were downloaded as `week4_results.tgz` | code `25306f1` |
 | 2026-12-18 | [#55](https://github.com/redabens/wm-delay-robustness/pull/55) | Week-4 latent drift and PointMaze results in git (issues #19, #20, #21); PointMaze figure without a success radius on the distance panel (its distance includes the velocity) | `cfbc93c` |
+| 2026-12-18 | [#56](https://github.com/redabens/wm-delay-robustness/pull/56) | Second seed for week 5 (code only, runs pending): `week5_delay_compensation.ipynb` takes `SEED` (5) and also runs the plain delays, with a session cap (`MAX_HOURS`) and `SKIP`/`ONLY`; `make_figures.py --seed 5` and `--seed 1 5` (pooled) write `_seed5` / `_seed1_5` files | `efd76bd` |
 | 2026-12-18 | - | Week-6 plan approved: 4-page LaTeX report with generated numbers, 1-minute video from 3 replayed episodes, short final README, v1.0 after the second seed (seed 5) | - |
+| 2026-12-18 | [#58](https://github.com/redabens/wm-delay-robustness/pull/58) | Week-6 video tooling (issue #29): `--only-episodes`, `--save-trajectory` (`src/wmdelay/trajectory.py`), `make_video.py`, `week6_video_episodes.ipynb`; replays pending | `a44ab87` |
 | 2026-12-18 | this PR | Week-6 report, first version (issue #28): `report/` (LaTeX, `report.pdf`), `make_report_numbers.py` (every number of the report from `results/`), `make_report_figures.py`, `tests/test_report_numbers.py`; seed 1 only | - |
 
 ## 2. Common setup (for the Method section)
@@ -375,6 +377,8 @@ Findings to report:
 | Second week-5 correction = replan early when the 1-step prediction and the received observation disagree, on top of replanning every 2 actions | Only adds plans, so it cannot plan from older states than the plain runs; the check compares two states of the same past step, so it stays valid under a known delay; the extra plans also measure the cost | thread "Tester les corrections du retard", 2026-12-16 |
 | Surprise threshold = 75th percentile of the distances on 5 clean validation episodes (seed 101), one per model | Fixed before any test run, so the 10 test episodes play no part in it; about a quarter of clean checks would trigger, which keeps the extra GPU time moderate | same thread |
 | Week 5b on Colab Pro (the author's existing subscription, no extra purchase), one notebook copy per model | Kaggle's weekly GPU quota went to week 5; Colab Pro gives one GPU session at a time, so DINO-WM then JEPA-WM | thread "Tester les corrections du retard", 2026-12-17 |
+| Second seed for week 5 = seed 5, compensation only (14 runs: delays 0, 1, 2, 4 plain and 1, 2, 4 compensated, DINO-WM and JEPA-WM); week 5b not repeated | All week-5 results come from one set of 10 episodes. Episode `i` of seed `s` uses environment seed `s² + i·s`, so seed 2 would replay 4 of the 10 seed-1 episodes and seed 3 one; seed 5 shares none with seed 1 or with the validation seed 101. The seed-1 plain runs cannot be paired with other episodes, hence the plain runs. Week 5b showed no gain for a reason that holds by construction, and repeating it would cost about 23 more GPU hours | thread "Lancer une 2e graine", 2026-12-18 |
+| Second seed split between Kaggle and Colab Pro: one capped Kaggle version now (5 h 32 of quota left this week: delay 4 first), DINO-WM delay 4 compensated and delay 0 on Colab Pro if compute units remain, the rest on Kaggle after the weekly reset | 14 runs take about 40 GPU hours (about 20 h of a 2 x T4 session), more than the quota left this week; all on T4, like seed 1 | same thread |
 
 ## 5. Bugs and caveats found along the way
 
@@ -514,6 +518,17 @@ remain possible.
 - Same seed, episodes and replanning as the plain runs (W2, W3); each compensated run is paired with the plain run at the same delay. Delay 0 needs no run (identical by construction).
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
 - Then, optionally: replan when the model's prediction and the new image disagree (week 5b below).
+
+### Week 5: second seed (approved 2026-12-18, code in this PR)
+
+| Model | Delay | Compensation | Runs | Status |
+|-------|-------|--------------|------|--------|
+| DINO-WM, JEPA-WM | 0, 1, 2, 4 | none | 8 | pending |
+| DINO-WM, JEPA-WM | 1, 2, 4 | spread | 6 | pending |
+
+- Seed 5 (episode seeds 25 to 70), 10 episodes, replanning every 2 actions, T4 only. Each compensated run is paired with the seed-5 plain run at the same delay; `make_figures.py --seed 5` gives the seed-5 tables and figures, `--seed 1 5` the two seeds pooled (20 episodes per point, only settings finished with both seeds).
+- Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb) with `SEED = 5`. Order: delay 4 (DINO-WM plain, JEPA-WM plain, JEPA-WM compensated, DINO-WM compensated), the delay-0 references, then delays 2 and 1. Each GPU takes the next run when free; `MAX_HOURS` stops the runs in time for the table and zip, and the next version resumes them.
+- Expected cost: about 3 h 45 per DINO-WM run and 2 h 10 per JEPA-WM run, about 40 GPU hours in all.
 
 ### Week 5b: replanning on surprise (approved 2026-12-16, code in PR #51, results in this PR)
 
