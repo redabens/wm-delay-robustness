@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,0,1,True,1.4975375420974697,0.0,948.27,cem,6,300,30,0,0.0,0.0,0.0,0,0.14288707077503204,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,1,2,True,0.3927721966994395,0.0,949.163,cem,6,300,30,0,0.0,0.0,0.0,0,0.2722749412059784,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,2,3,True,5.523582374415589,0.0,949.289,cem,6,300,30,0,0.0,0.0,0.0,0,5.364110469818115,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,3,4,True,0.637937390197247,0.0,949.214,cem,6,300,30,0,0.0,0.0,0.0,0,0.27790436148643494,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,4,5,True,1.0291922412355279,0.0,949.115,cem,6,300,30,0,0.0,0.0,0.0,0,1.0093905925750732,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,5,6,True,1.811258492233876,0.0,948.479,cem,6,300,30,0,0.0,0.0,0.0,0,1.1290796995162964,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,6,7,True,1.4431928564491123,0.0,947.938,cem,6,300,30,0,0.0,0.0,0.0,0,1.3109893798828125,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,7,8,True,0.7726780028207186,0.0,948.548,cem,6,300,30,0,0.0,0.0,0.0,0,0.15595047175884247,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,8,9,True,4.378714281831082,0.0,950.125,cem,6,300,30,0,0.0,0.0,0.0,0,0.2962518632411957,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_seed1_ep10,dino_wm_pointmaze,pointmaze,1,9,10,True,3.7328350494095286,0.0,949.033,cem,6,300,30,0,0.0,0.0,0.0,0,0.07263470441102982,2,none,0,none,0,0

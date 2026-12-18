@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-17 (week-5 and week-5b results, after PR #53; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-18 (week-4 latent drift and PointMaze results, after PR #54; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -60,7 +60,9 @@ Last updated: 2026-12-17 (week-5 and week-5b results, after PR #53; Drive listed
 | 2026-12-17 | - | Week 5b run on the author's Colab Pro subscription (already paid, no extra compute units) instead of Kaggle, whose weekly quota went to week 5 | - |
 | 2026-12-17 | Colab `week5b_surprise_dino_wm` | DINO-WM: calibration (threshold 0.0217), delay 4 with the check 1/10, pixel noise 75 7/10 (see [W5b](#w5b-replanning-on-surprise)) | code `da34cb7` |
 | 2026-12-17 | Colab `week5b_surprise_jepa_wm` | JEPA-WM: calibration (threshold 0.0423), delay 4 2/10, pixel noise 75 10/10 | code `25306f1` |
-| 2026-12-17 | this PR | Week-5 and 5b results in git (12 run folders, `week5_compensation.csv`, `compensation_vs_delay.png`); notebooks: zip-cell fix and automatic `RESUME_FROM` on Kaggle | - |
+| 2026-12-17 | [#54](https://github.com/redabens/wm-delay-robustness/pull/54) | Week-5 and 5b results in git (12 run folders, `week5_compensation.csv`, `compensation_vs_delay.png`); notebooks: zip-cell fix and automatic `RESUME_FROM` on Kaggle | `07cd254` |
+| 2026-12-17 | Colab `week4_pointmaze` (with a drift cell) | One Colab Pro T4 session: latent drift for DINO-WM and JEPA-WM (2 min), then the 5 PointMaze runs (21:43 to 09:25 UTC). Drive was not mounted (the consent prompt timed out), so the results stayed on the runtime disk and were downloaded as `week4_results.tgz` | code `25306f1` |
+| 2026-12-18 | this PR | Week-4 latent drift and PointMaze results in git (issues #19, #20, #21); PointMaze figure without a success radius on the distance panel (its distance includes the velocity) | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -240,6 +242,42 @@ Findings to report:
 - With 0 to 2 successes per setting, the delay sweep shows no delay effect for DreamerV3: no paired interval excludes zero. The DreamerV3 line of the delay figure shows a weak baseline, not robustness.
 - The diagnosis rules out the frames, the planner inputs and the use of actions. The first costs (`goal_posterior`, `feat_l2`) did not rank plans by real distance (0/10); `proprio_l2` does, but the model's position estimate (2 to 6 units off) is about the size of the 4.5 success radius.
 - The dataset's step (0.68 x action) differs from the simulator's (2 x action). Kept as is and stated as a limitation (section 8).
+
+### W4-drift: latent drift against delay
+
+Colab Pro, one Tesla T4, a cell added to `week4_pointmaze.ipynb` that runs `scripts/measure_drift.py` exactly as
+`week4_latent_drift.ipynb` does (seed 1, 10 Wall episodes, delays 0, 1, 2, 4, 8, random actions, 31 observations per
+episode). Code `25306f1`. Under 30 s per model after loading. Folders `dino_wm_wall_drift_seed1_ep10` and
+`jepa_wm_wall_drift_seed1_ep10` (`drift_steps.csv`, `drift_summary.csv`, `summary.json`, `eval_config.yaml`);
+figure `figures/latent_drift_vs_delay.png`.
+
+| Model | Delay 1 | Delay 2 | Delay 4 | Delay 8 |
+|-------|---------|---------|---------|---------|
+| DINO-WM stale → rolled forward | 0.089 → 0.024 | 0.136 → 0.026 | 0.201 → 0.032 | 0.257 → 0.046 |
+| JEPA-WM stale → rolled forward | 0.090 → 0.020 | 0.134 → 0.023 | 0.191 → 0.032 | 0.249 → 0.037 |
+
+Distances divided by each model's scale (1 = an unrelated state); 95% intervals in the README. Delay 0 gives 0 for
+both. Findings to report: the stale latent drifts away with the delay at the same rate for both models; rolling it
+forward over the executed actions removes 73 to 85% of the drift, which explains why the week-5 compensation
+restores delay 4.
+
+### W4-PointMaze: second environment
+
+Colab Pro, one Tesla T4 (all 5 runs on the same GPU), `week4_pointmaze.ipynb`, DINO-WM
+(`configs/pointmaze_dino_wm_baseline.yaml`, upstream `mz_L2_cem_sourcerandstate_H6_nas6_ctxt2_r224_alpha0.1_ep96`),
+seed 1, 10 episodes, CEM chunk size 50. Code `25306f1`. All runs complete, nothing resumed.
+
+| ID | Setting | Success | Failed episodes | Median final state dist. | Time per episode | Run folder |
+|----|---------|---------|-----------------|--------------------------|------------------|------------|
+| W4-pm-b | no replanning (6 actions per plan) | 9/10 | 2 | - | 500 s | `dino_wm_pointmaze_baseline_seed1_ep10` |
+| W4-pm-d0 | replanning every 2, delay 0 | 10/10 | - | 1.47 | 949 s | `dino_wm_pointmaze_replan2_seed1_ep10` |
+| W4-pm-d1 | delay 1 | 9/10 | 1 | 2.51 | 949 s | `dino_wm_pointmaze_replan2_delay1_seed1_ep10` |
+| W4-pm-d2 | delay 2 | 9/10 | 9 | 2.30 | 949 s | `dino_wm_pointmaze_replan2_delay2_seed1_ep10` |
+| W4-pm-d4 | delay 4 | 5/10 | 1, 2, 5, 6, 7 | 2.69 | 948 s | `dino_wm_pointmaze_replan2_delay4_seed1_ep10` |
+
+Delay 4 against delay 0: -0.5 [-0.8, -0.2] (paired bootstrap, `results/pointmaze_summary.csv`); delays 1 and 2:
+-0.1 [-0.3, +0.0]. The final state distance includes the velocity (`state_dist` over qpos and qvel), so it is not
+comparable with the 0.5 success radius, which applies to the position only.
 
 ### W5: delay compensation
 
@@ -427,6 +465,7 @@ There are no logs for the week-1 runs (the week-1 notebook prints to the cell ou
 | W1-a (6/10) | local clone on the author's PC and the project files (it predates Drive saving) |
 | Live sweep logs | `sweep_logs/` on the runtime disk, copied to Drive `logs/` every minute |
 | W3 Kaggle runs (5 runs) | Kaggle notebook output, version "week3 kaggle_t4 runs"; `summary.json` and `episodes.csv` copied to git in PR #45. Not on Drive. |
+| W4 drift and PointMaze runs | Colab runtime disk only (Drive not mounted), downloaded as `week4_results.tgz` to the author's PC; `summary.json`, `episodes.csv` (or `drift_steps.csv` and `drift_summary.csv`) and `eval_config.yaml` copied to git in this PR. |
 | W5 runs (6 runs) | Kaggle notebook `week5-delay-compensation` output (versions 1 and 2, `week5_results_seed1.zip` in version 2); `summary.json`, `episodes.csv`, `eval_config.yaml` copied to git in this PR. Not on Drive. |
 | W5b runs (6 runs) | Drive `MyDrive/wm-delay-robustness/week5b_results/` (not re-listed in this section): run folders with `episodes/` videos, `logs/`, `surprise_thresholds.json`. `summary.json`, `episodes.csv`, `eval_config.yaml` and `surprise_checks.csv` copied to git in this PR. |
 
@@ -492,7 +531,7 @@ remain possible.
 - One seed and 10 episodes per setting: a difference of one or two successes is within noise (the seeding change alone moved the baseline from 6/10 to 8/10).
 - A few hard episodes dominate the mean distance: DINO-WM fails episodes 4 and 5 in most settings, JEPA-WM fails episode 3 in every setting.
 - DINO-WM and JEPA-WM are compared run against run, not with a paired test between models.
-- One environment (Wall) so far, which is 2D and has a low-dimensional state.
+- Two environments, both 2D point-mass tasks with a low-dimensional state (Wall, and PointMaze for DINO-WM only).
 - Replanning every 2 actions, not every action: the agent sees only 3 observations per episode, so the delay effect is probably underestimated compared with closed-loop control.
 - Inference only, with released weights; no retraining under delay.
 - The reduced week-3 grid does not measure delay and noise together.

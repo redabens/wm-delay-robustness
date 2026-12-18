@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,0,1,True,0.9125046744387103,0.0,950.196,cem,6,300,30,4,0.0,0.0,0.0,0,2.922489881515503,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,1,2,False,2.5581636891610975,0.0,948.175,cem,6,300,30,4,0.0,0.0,0.0,0,3.3747801780700684,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,2,3,False,5.503904773649487,0.0,948.04,cem,6,300,30,4,0.0,0.0,0.0,0,5.148534774780273,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,3,4,True,1.2334377157668124,0.0,948.094,cem,6,300,30,4,0.0,0.0,0.0,0,1.9736803770065308,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,4,5,True,2.2626276449706864,0.0,948.307,cem,6,300,30,4,0.0,0.0,0.0,0,1.3228888511657715,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,5,6,False,3.956809746756438,0.0,948.992,cem,6,300,30,4,0.0,0.0,0.0,0,5.144412040710449,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,6,7,False,5.280450927810822,0.0,947.872,cem,6,300,30,4,0.0,0.0,0.0,0,2.6717379093170166,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,7,8,False,1.2879966506604257,0.0,948.856,cem,6,300,30,4,0.0,0.0,0.0,0,1.443047285079956,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,8,9,True,2.8146531388672082,0.0,948.169,cem,6,300,30,4,0.0,0.0,0.0,0,0.9852026700973511,2,none,0,none,0,0
+dino_wm_pointmaze_replan2_delay4_seed1_ep10,dino_wm_pointmaze,pointmaze,1,9,10,True,3.42636433488639,0.0,948.189,cem,6,300,30,4,0.0,0.0,0.0,0,1.279191255569458,2,none,0,none,0,0

@@ -1,0 +1,5 @@
+model,delay_steps,pixel_noise_std,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,median_end_distance,median_end_distance_ci_low,median_end_distance_ci_high,success_rate_diff,success_rate_diff_ci_low,success_rate_diff_ci_high,median_end_distance_diff,median_end_distance_diff_ci_low,median_end_distance_diff_ci_high,gpu,gpu_differs_from_reference,run_id
+dino_wm_pointmaze,0,0.0,10,10,1.0,1.0,1.0,1.4704,0.7727,3.7328,,,,,,,Tesla T4,,dino_wm_pointmaze_replan2_seed1_ep10
+dino_wm_pointmaze,1,0.0,10,9,0.9,0.7,1.0,2.512,1.8076,3.5556,-0.1,-0.3,0.0,1.0416,-0.9241,1.8485,Tesla T4,False,dino_wm_pointmaze_replan2_delay1_seed1_ep10
+dino_wm_pointmaze,2,0.0,10,9,0.9,0.7,1.0,2.2986,1.2606,3.432,-0.1,-0.3,0.0,0.8282,-1.3091,1.4898,Tesla T4,False,dino_wm_pointmaze_replan2_delay2_seed1_ep10
+dino_wm_pointmaze,4,0.0,10,5,0.5,0.2,0.8,2.6864,1.288,4.3534,-0.5,-0.8,-0.2,1.216,-0.5639,2.5136,Tesla T4,False,dino_wm_pointmaze_replan2_delay4_seed1_ep10
