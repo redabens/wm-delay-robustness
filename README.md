@@ -20,8 +20,8 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 2 | Observation delay / noise / frame-drop wrapper, delay sweep (0, 1, 2, 4 steps) with replanning | done: success falls from 8/10 (no delay) to 3/10 (delay 4), see [results](#week-2-results) |
 | 3 | Reduced grid on Wall: JEPA-WM delay sweep, pixel-noise sweep for both models, bootstrap intervals, figures | done: delay 4 drops both models (DINO-WM 8 to 3/10, JEPA-WM 9 to 1/10), pixel noise up to σ 75 costs at most 2 episodes, see [results](#week-3-results) |
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
-| 4 | Latent drift against delay on Wall ([#19](https://github.com/redabens/wm-delay-robustness/issues/19)) | code ready, run pending, see [latent drift](#week-4-latent-drift-against-delay) |
-| 4 | Second environment: DINO-WM on PointMaze, clean baseline and delay sweep ([#20](https://github.com/redabens/wm-delay-robustness/issues/20), [#21](https://github.com/redabens/wm-delay-robustness/issues/21)) | code ready, runs pending, see [PointMaze](#week-4-pointmaze-the-second-environment) |
+| 4 | Latent drift against delay on Wall ([#19](https://github.com/redabens/wm-delay-robustness/issues/19)) | done: the stale latent drifts away with the delay (0.09 of an unrelated state at 1 step, 0.26 at 8 for DINO-WM); rolling it forward removes 73 to 85% of that drift, see [latent drift](#week-4-latent-drift-against-delay) |
+| 4 | Second environment: DINO-WM on PointMaze, clean baseline and delay sweep ([#20](https://github.com/redabens/wm-delay-robustness/issues/20), [#21](https://github.com/redabens/wm-delay-robustness/issues/21)) | done: same pattern as Wall, 10/10 without delay, 9/10 at 1 and 2 steps, 5/10 at 4 steps (baseline without replanning 9/10), see [PointMaze](#week-4-pointmaze-the-second-environment) |
 | 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results) |
 | 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | done, no measurable gain: under delay 4 the check rarely fires (1 and 2/10 vs 3 and 1/10 without it); under pixel noise 75 it fires at every check, which amounts to replanning every action (7 and 10/10 vs 6 and 8/10), see [week-5b results](#week-5b-results) |
 
@@ -324,8 +324,30 @@ python scripts/measure_drift.py --config configs/wall_jepa_wm.yaml
 python scripts/plot_drift.py      # CPU: figures/latent_drift_vs_delay.png and the Markdown table
 ```
 
-Kaggle entry point: [`notebooks/week4_latent_drift.ipynb`](notebooks/week4_latent_drift.ipynb). Results will be
-added here once the run is done.
+Kaggle or Colab entry point: [`notebooks/week4_latent_drift.ipynb`](notebooks/week4_latent_drift.ipynb).
+
+**Results** (Colab Pro, one T4, DINO-WM and JEPA-WM; distance divided by the model's scale, mean over the 10
+episodes, 95% bootstrap interval over episodes; `results/*_drift_seed1_ep10/`):
+
+| Model | Delay | Stale latent [95% CI] | Rolled forward [95% CI] | Reduction |
+|-------|-------|-----------------------|-------------------------|-----------|
+| DINO-WM | 1 | 0.089 [0.082, 0.096] | 0.024 [0.019, 0.029] | 73% |
+| DINO-WM | 2 | 0.136 [0.126, 0.146] | 0.026 [0.021, 0.032] | 81% |
+| DINO-WM | 4 | 0.201 [0.182, 0.222] | 0.032 [0.025, 0.038] | 84% |
+| DINO-WM | 8 | 0.257 [0.214, 0.304] | 0.046 [0.032, 0.062] | 82% |
+| JEPA-WM | 1 | 0.090 [0.077, 0.103] | 0.020 [0.016, 0.025] | 78% |
+| JEPA-WM | 2 | 0.134 [0.116, 0.151] | 0.023 [0.018, 0.030] | 83% |
+| JEPA-WM | 4 | 0.191 [0.166, 0.214] | 0.032 [0.024, 0.039] | 83% |
+| JEPA-WM | 8 | 0.249 [0.196, 0.299] | 0.037 [0.026, 0.049] | 85% |
+
+At delay 0 both distances are exactly 0 (sanity check). The stale latent moves away from the present roughly like
+the square root of the delay, and the two models drift almost identically. Rolled forward over the executed
+actions, the latent stays within 0.02 to 0.05 of the truth, so the world model's own prediction error is 4 to 7
+times smaller than the drift it corrects. This is the mechanism behind the week-5 result: compensation works
+because the model predicts a few steps ahead much better than a stale observation describes the present. The
+actions are random here, not the planner's, and the distances are in latent space, not in the simulator.
+
+![Latent drift against delay](figures/latent_drift_vs_delay.png)
 
 ## Week 4: PointMaze, the second environment
 
@@ -340,7 +362,7 @@ when the point ends within 0.5 of the goal (jepa-wms `eval_state`; the maze is a
 mujoco-py compiled once for CPU rendering with OSMesa (`MUJOCO_PY_FORCE_CPU=1`), and D4RL from a pinned commit
 without its dependencies. mujoco-py fails to import with NumPy 2, so this environment is resolved with
 [`envs/constraints-pointmaze.txt`](envs/constraints-pointmaze.txt) (NumPy < 2, opencv-python < 4.12). The install
-and a 20-step rollout with 224 x 224 renders were checked on Linux without a GPU; the planning runs are not done yet.
+was checked on Linux without a GPU and then on Colab (one T4), where the runs below were made.
 
 ```bash
 WITH_POINTMAZE=1 bash scripts/setup_env.sh && source ../jepa_env.sh
@@ -352,6 +374,25 @@ python scripts/make_figures.py --env pointmaze   # results/pointmaze_summary.csv
 Colab or Kaggle entry point: [`notebooks/week4_pointmaze.ipynb`](notebooks/week4_pointmaze.ipynb) (results on
 Google Drive on Colab, `--resume` after a disconnection). `make_figures.py` keeps Wall runs by default, so the
 week-3 table and figures are unchanged when PointMaze runs sit in the same `results/` folder.
+
+**Results** (Colab Pro, one T4, seed 1, 10 episodes; `results/pointmaze_summary.csv`, paired bootstrap against
+delay 0):
+
+| Run | Success [95% CI] | Δ success vs. delay 0 [95% CI] | Time per episode |
+|-----|------------------|--------------------------------|------------------|
+| Baseline, no replanning (#20) | 9/10 | - | 500 s |
+| Delay 0, replanning every 2 actions | 10/10 [1.0, 1.0] | reference | 949 s |
+| Delay 1 | 9/10 [0.7, 1.0] | -0.1 [-0.3, +0.0] | 949 s |
+| Delay 2 | 9/10 [0.7, 1.0] | -0.1 [-0.3, +0.0] | 949 s |
+| Delay 4 | 5/10 [0.2, 0.8] | -0.5 [-0.8, -0.2] | 948 s |
+
+The Wall result holds on a second environment: a 1- or 2-step delay costs at most one episode, and a 4-step delay
+halves the success rate, the only drop whose interval excludes 0 (Wall: DINO-WM 8/10 to 3/10, JEPA-WM 9/10 to 1/10).
+PointMaze's final distance is over the whole state, position and velocity (jepa-wms `state_dist`), while success
+uses the position only, so an episode can succeed with a distance above 0.5; the figure therefore draws no success
+radius on PointMaze, and the success rate is the measure to report.
+
+![Success against delay on PointMaze](figures/pointmaze_success_vs_delay.png)
 
 ## Week 5: catching up on the delay in imagination
 

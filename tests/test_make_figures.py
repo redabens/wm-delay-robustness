@@ -130,3 +130,17 @@ def test_pointmaze_runs_get_their_own_table_and_figure(tmp_path, write_run):
     out = _make_figures(tmp_path, results)
     assert "| DINO-WM | 4 | 0 | 3/10" in out
     assert "2/10" not in out
+
+
+def test_every_environment_has_a_distance_label_and_state_kind():
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    try:
+        import make_figures
+    finally:
+        sys.path.pop(0)
+    envs = set(make_figures.SUCCESS_RADII)
+    assert set(make_figures.END_DISTANCE_LABELS) == envs
+    assert set(make_figures.STATE_IS_POSITION) == envs
+    assert set(make_figures.DISTANCE_NOTES) == envs
+    # PointMaze's state holds the velocity: its final distance is not compared with the success radius.
+    assert make_figures.STATE_IS_POSITION == {"wall": True, "pointmaze": False}

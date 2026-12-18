@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,0,1,True,0.8197156234208633,0.0,496.755,cem,6,300,30,0,0.0,0.0,0.0,0,0.1407875120639801,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,1,2,True,3.7707454342520896,0.0,500.957,cem,6,300,30,0,0.0,0.0,0.0,0,3.500108242034912,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,2,3,False,6.862756337072866,0.0,500.298,cem,6,300,30,0,0.0,0.0,0.0,0,6.8044047355651855,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,3,4,True,1.1476510723476758,0.0,500.797,cem,6,300,30,0,0.0,0.0,0.0,0,0.22668585181236267,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,4,5,True,2.2124012556537673,0.0,499.487,cem,6,300,30,0,0.0,0.0,0.0,0,2.158231735229492,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,5,6,True,2.4402439197524175,0.0,499.487,cem,6,300,30,0,0.0,0.0,0.0,0,2.1796865463256836,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,6,7,True,2.3627284439343437,0.0,499.653,cem,6,300,30,0,0.0,0.0,0.0,0,0.9533873796463013,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,7,8,True,4.7754997407375015,0.0,499.441,cem,6,300,30,0,0.0,0.0,0.0,0,4.485673904418945,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,8,9,True,3.6651441068610273,0.0,500.232,cem,6,300,30,0,0.0,0.0,0.0,0,0.1614147126674652,6,none,0,none,0,0
+dino_wm_pointmaze_baseline_seed1_ep10,dino_wm_pointmaze,pointmaze,1,9,10,True,4.055223003588778,0.0,499.934,cem,6,300,30,0,0.0,0.0,0.0,0,0.15503939986228943,6,none,0,none,0,0

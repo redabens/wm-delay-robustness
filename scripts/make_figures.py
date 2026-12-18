@@ -47,6 +47,15 @@ from wmdelay.sweep import (  # noqa: E402
 # An episode succeeds when the final distance to the goal (x, y) is below this (jepa-wms eval_state of each env).
 SUCCESS_RADII = {"wall": 4.5, "pointmaze": 0.5}
 SUCCESS_RADIUS = SUCCESS_RADII["wall"]
+# The final distance in the results is jepa-wms' state_dist, over the whole simulator state. On Wall the state is
+# the (x, y) position, so that distance is the one the success radius applies to. On PointMaze the state also holds
+# the velocity (qpos, qvel), so the distance is not comparable with the radius and the figure draws no radius line.
+END_DISTANCE_LABELS = {
+    "wall": "Median final distance to goal (log)",
+    "pointmaze": "Median final state distance (log)",
+}
+DISTANCE_NOTES = {"wall": "", "pointmaze": " Final distance: position and velocity; success uses the position only."}
+STATE_IS_POSITION = {"wall": True, "pointmaze": False}
 ENV_LABELS = {"wall": "Wall", "pointmaze": "PointMaze"}
 # Categorical colours, fixed per model (blue, orange, then teal for the week-4 DreamerV3 baseline). A model keeps
 # its colour on every environment.
@@ -145,13 +154,13 @@ def plot_sweep(
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), dpi=200)
     panels = (
         ("success_rate", "Success rate", (-0.03, 1.03)),
-        ("median_end_distance", "Median final distance to goal (log)", None),
+        ("median_end_distance", END_DISTANCE_LABELS[env], None),
     )
     for ax, (stat, ylabel, ylim) in zip(axes, panels, strict=True):
         for i, model in enumerate(models):
             pts = sorted((r for r in rows if r["model"] == model), key=lambda r: r[x_key])
             _errorbar(ax, pts, x_key, stat, model, (i - (len(models) - 1) / 2) * offset)
-        if stat == "median_end_distance":
+        if stat == "median_end_distance" and STATE_IS_POSITION[env]:
             ax.axhline(SUCCESS_RADII[env], color=TEXT_2, linestyle="--", linewidth=1)
             ax.annotate(
                 "success radius",
@@ -164,9 +173,12 @@ def plot_sweep(
                 color=TEXT_2,
                 fontsize=8,
             )
+        if stat == "median_end_distance":
             # Log scale: the intervals reach the two far failures (distance 40 to 50) seen in every setting.
             ax.set_yscale("log")
             ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+            # Under a decade (PointMaze), matplotlib labels some minor ticks: plain numbers there too, not 4 x 10^0.
+            ax.yaxis.set_minor_formatter(matplotlib.ticker.LogFormatter(labelOnlyBase=False))
         if ylim:
             ax.set_ylim(*ylim)
         ax.set_xticks(xs_all)
@@ -180,7 +192,7 @@ def plot_sweep(
         0.01,
         0.01,
         f"{ENV_LABELS[env]}, seed 1, the same {n} episodes per point. "
-        f"Bars: {level:.0%} percentile bootstrap over episodes.",
+        f"Bars: {level:.0%} percentile bootstrap over episodes.{DISTANCE_NOTES[env]}",
         color=TEXT_2,
         fontsize=8,
     )
