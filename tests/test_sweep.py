@@ -111,3 +111,47 @@ def test_runs_are_selected_by_environment(tmp_path, write_run):
     assert list(select_runs(runs)) == [("dino_wm_wall", 0, 0.0)]  # Wall by default
     assert list(select_runs(runs, env="pointmaze")) == [("dino_wm_pointmaze", 0, 0.0)]
     assert len(select_runs(runs, env=None)) == 2
+
+
+def test_pool_seeds_keeps_settings_run_with_every_seed(tmp_path, write_run):
+    from wmdelay.sweep import compensation_rows, pool_seeds
+
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 8 + [False] * 2)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 7 + [False] * 3, compensation="spread")
+    write_run(tmp_path, "dino_wm_wall", 0, 75.0, [True] * 6 + [False] * 4)  # seed 1 only: left out of the pool
+    write_run(tmp_path, "dino_wm_wall", 0, 0.0, [True] * 9 + [False] * 1, seed=5)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 2 + [False] * 8, seed=5)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 6 + [False] * 4, compensation="spread", seed=5)
+    runs = _load_all(tmp_path)
+    plain = pool_seeds([select_runs(runs, seed=1), select_runs(runs, seed=5)])
+    comp = pool_seeds(
+        [select_runs(runs, seed=1, compensation="spread"), select_runs(runs, seed=5, compensation="spread")]
+    )
+    assert sorted(plain) == [("dino_wm_wall", 0, 0.0), ("dino_wm_wall", 4, 0.0)]
+    pooled = plain[("dino_wm_wall", 4, 0.0)]
+    assert len(pooled.episodes) == 20 and sum(e.success for e in pooled.episodes) == 5
+    assert (
+        pooled.run_id == "dino_wm_wall_replan2_delay4_noise0_seed1_ep10+dino_wm_wall_replan2_delay4_noise0_seed5_ep10"
+    )
+    assert pooled.gpu == "Tesla T4"
+    rows = {(r["delay_steps"], r["compensated"]): r for r in compensation_rows(plain, comp, n_resamples=500)}
+    assert rows[(4, True)]["episodes"] == 20
+    assert rows[(4, True)]["success_rate_gain"] == pytest.approx((13 - 5) / 20)
+    assert rows[(0, False)]["successes"] == 17
+
+
+def test_pool_seeds_refuses_shared_episodes(tmp_path, write_run):
+    from wmdelay.sweep import pool_seeds
+
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7)
+    write_run(tmp_path, "dino_wm_wall", 4, 0.0, [True] * 3 + [False] * 7, seed=2)  # episode seeds 4, 6, 8, 10 again
+    runs = _load_all(tmp_path)
+    with pytest.raises(ValueError, match="share episode seeds"):
+        pool_seeds([select_runs(runs, seed=1), select_runs(runs, seed=2)])
+
+
+def test_pool_of_one_seed_and_of_nothing():
+    from wmdelay.sweep import pool_seeds
+
+    assert pool_seeds([]) == {}

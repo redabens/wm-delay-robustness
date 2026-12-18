@@ -144,3 +144,43 @@ def test_every_environment_has_a_distance_label_and_state_kind():
     assert set(make_figures.DISTANCE_NOTES) == envs
     # PointMaze's state holds the velocity: its final distance is not compared with the success radius.
     assert make_figures.STATE_IS_POSITION == {"wall": True, "pointmaze": False}
+
+
+def test_other_seeds_get_their_own_files_and_several_seeds_are_pooled(tmp_path, write_run):
+    results = tmp_path / "results"
+    for seed, plain, comp in ((1, (8, 8, 6, 3), (8, 7, 7)), (5, (9, 7, 5, 2), (8, 8, 6))):
+        for model in ("dino_wm_wall", "jepa_wm_wall"):
+            for delay, n_ok in zip((0, 1, 2, 4), plain, strict=True):
+                write_run(results, model, delay, 0.0, [True] * n_ok + [False] * (10 - n_ok), seed=seed)
+            for delay, n_ok in zip((1, 2, 4), comp, strict=True):
+                ok = [True] * n_ok + [False] * (10 - n_ok)
+                write_run(results, model, delay, 0.0, ok, compensation="spread", seed=seed)
+    write_run(results, "dino_wm_wall", 0, 75.0, [True] * 6 + [False] * 4)  # seed 1 only
+
+    out = _make_figures(tmp_path, results)
+    assert "| DINO-WM | 4 | spread | 7/10" in out  # seed 1 alone, default file names
+    assert (results / "week5_compensation.csv").exists()
+
+    out = _make_figures(tmp_path, results, "--seed", "5")
+    assert (results / "week3_summary_seed5.csv").exists()
+    assert (results / "week5_compensation_seed5.csv").exists()
+    assert (tmp_path / "fig" / "compensation_vs_delay_seed5.png").stat().st_size > 0
+    assert "| DINO-WM | 4 | spread | 6/10" in out and "| DINO-WM | 4 | none | 2/10" in out
+
+    out = _make_figures(tmp_path, results, "--seed", "1", "5")
+    assert (results / "week5_compensation_seed1_5.csv").exists()
+    assert (tmp_path / "fig" / "compensation_vs_delay_seed1_5.png").stat().st_size > 0
+    assert (tmp_path / "fig" / "success_vs_delay_seed1_5.png").stat().st_size > 0
+    assert not (tmp_path / "fig" / "success_vs_noise_seed1_5.png").exists()  # no noise run with seed 5
+    assert "| DINO-WM | 4 | spread | 13/20" in out
+    assert "| DINO-WM | 4 | none | 5/20" in out
+    assert "| DINO-WM | 0 | 0 | 17/20" in out
+
+
+def test_seed_label_and_suffix():
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    from make_figures import seed_label, seed_suffix
+
+    assert seed_suffix([1]) == "" and seed_suffix([5]) == "_seed5" and seed_suffix([1, 5]) == "_seed1_5"
+    assert seed_label([1], 10) == "seed 1, the same 10 episodes per point"
+    assert seed_label([1, 5], 20) == "seeds 1 and 5, the same 20 episodes per point (10 per seed)"
