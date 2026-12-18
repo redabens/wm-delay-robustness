@@ -175,7 +175,9 @@ The script keeps every finished run with replanning every 2 actions and seed 1 (
 change), and prints the Markdown table below. It writes three figures: `success_overview.png` (success rate
 against delay and against noise, side by side, for the report), and `success_vs_delay.png` and
 `success_vs_noise.png` (success rate and median final distance for each sweep). The noise figures are written once
-a noise run exists.
+a noise run exists. With another seed (`--seed 5`) every file name ends in `_seed5`; with several (`--seed 1 5`)
+the seeds are pooled, 20 episodes per point, only for the settings run with every seed, and the names end in
+`_seed1_5`. The seed-1 files are never overwritten.
 
 ### Week-3 results
 
@@ -417,9 +419,10 @@ jepa-wms interface: DINO-WM, JEPA-WM and the DreamerV3 adapter.
   (`_compzero` for `zero`). `--resume` refuses to mix runs with and without compensation.
 
 Run [`notebooks/week5_delay_compensation.ipynb`](notebooks/week5_delay_compensation.ipynb) on Kaggle (*GPU T4 x2*):
-DINO-WM and JEPA-WM at delays 4, 2 and 1 with compensation, in pairs (about 11 h for the 6 runs), plus DreamerV3 if
-its checkpoint is given. `scripts/make_figures.py` then pairs each compensated run with the plain run at the same
-delay (`results/week5_compensation.csv`, paired bootstrap of the gain) and draws `figures/compensation_vs_delay.png`.
+DINO-WM and JEPA-WM at delays 4, 2 and 1 with compensation, one run per GPU (about 11 h for the 6 runs), plus
+DreamerV3 if its checkpoint is given. `scripts/make_figures.py` then pairs each compensated run with the plain run at
+the same delay (`results/week5_compensation.csv`, paired bootstrap of the gain) and draws
+`figures/compensation_vs_delay.png`.
 
 ```bash
 $PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/wall_jepa_wm.yaml \
@@ -458,6 +461,12 @@ Without delay: DINO-WM 8/10 (median 0.62, fails episodes 4 and 5), JEPA-WM 9/10 
 - Caveats: one seed and 10 episodes; the delay and the executed actions are known exactly; the models were trained on
   data whose step differs from the simulator's (see [`docs/progress.md`](docs/progress.md#8-limitations-to-state-in-the-report)).
   DreamerV3 was not run with compensation: at 1/10 without delay, a gain could not be measured.
+
+**Second seed (pending).** The same 14 settings (delays 0, 1, 2, 4 without and 1, 2, 4 with compensation, both
+models) are being run with seed 5, whose 10 episodes share none with seed 1 (seed 2 would replay 4 of them): set
+`SEED = 5` in [`notebooks/week5_delay_compensation.ipynb`](notebooks/week5_delay_compensation.ipynb). The results
+will be added as `results/week5_compensation_seed5.csv` (seed 5 alone) and `results/week5_compensation_seed1_5.csv`
+(both seeds pooled).
 
 ## Week 5b: replanning when prediction and image disagree
 

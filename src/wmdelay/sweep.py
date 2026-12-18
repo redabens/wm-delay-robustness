@@ -10,7 +10,7 @@ from __future__ import annotations
 import csv
 import json
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -120,6 +120,37 @@ def select_runs(
         if run.key in out:
             raise ValueError(f"two runs for {run.key}: {out[run.key].run_id} and {run.run_id}")
         out[run.key] = run
+    return out
+
+
+def pool_seeds(selections: Sequence[Mapping[tuple[str, int, float], Run]]) -> dict[tuple[str, int, float], Run]:
+    """Pool the runs of several seeds, one :func:`select_runs` result per seed, in the order given.
+
+    Only keys present for every seed are kept, so a pooled point never mixes 10 and 20 episodes. The pooled run
+    holds the episodes of each seed one after the other and has ``seed = -1``; two pooled runs of the same seeds
+    therefore list the same episodes in the same order and can still be paired (the bootstrap then resamples the
+    pooled episodes, without stratifying by seed). ``run_id`` joins the seed runs with ``+``; ``gpu`` is the common
+    GPU, or the GPUs joined with ``,`` when the seeds ran on different ones.
+    Raises ``ValueError`` if two seeds share an episode seed (for example seeds 1 and 2 share 4 of their first 10
+    episodes, see ``wmdelay.config.episode_seed``): those episodes would be counted twice.
+    """
+    if not selections:
+        return {}
+    keys = set(selections[0]).intersection(*selections[1:])
+    out: dict[tuple[str, int, float], Run] = {}
+    for key in sorted(keys):
+        runs = [sel[key] for sel in selections]
+        episode_seeds = [e.episode_seed for r in runs for e in r.episodes]
+        if len(set(episode_seeds)) != len(episode_seeds):
+            raise ValueError(f"the runs {', '.join(r.run_id for r in runs)} share episode seeds; cannot pool them")
+        gpus = sorted({r.gpu for r in runs})
+        out[key] = replace(
+            runs[0],
+            run_id="+".join(r.run_id for r in runs),
+            seed=-1,
+            episodes=[e for r in runs for e in r.episodes],
+            gpu=",".join(gpus),
+        )
     return out
 
 

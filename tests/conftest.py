@@ -18,18 +18,19 @@ def _write_run(
     gpu: str = "Tesla T4",
     compensation: str = "none",
     env: str = "wall",
+    seed: int = 1,
 ) -> Path:
     comp = "" if compensation == "none" else f"_comp{compensation}"
-    run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}{comp}_seed1_ep{len(successes)}"
+    run_id = f"{model}_replan{replan}_delay{delay}_noise{noise:g}{comp}_seed{seed}_ep{len(successes)}"
     run_dir = root / run_id
     rows = [
         EpisodeResult(
             run_id=run_id,
             model=model,
             env=env,
-            seed=1,
+            seed=seed,
             episode=i,
-            episode_seed=i + seed_offset,
+            episode_seed=i + seed_offset if seed == 1 else seed * seed + i * seed,
             success=s,
             end_distance=1.0 if s else 10.0 + i,
             reward=0.0,

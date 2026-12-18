@@ -13,12 +13,17 @@ Reads every finished run (``summary.json`` with ``"complete": true`` and ``episo
   ``figures/pointmaze_success_vs_delay.png``, from the PointMaze runs;
 - when runs with delay compensation exist (week 5, ``--delay-compensation`` in ``run_baseline.py``):
   ``results/week5_compensation.csv`` (each compensated run paired with the plain run at the same delay) and
-  ``figures/compensation_vs_delay.png`` (success against delay, without and with compensation).
+  ``figures/compensation_vs_delay.png`` (success against delay, without and with compensation);
+- with another seed (``--seed 5``) or several (``--seed 1 5``): the same outputs, named with ``_seed5`` or
+  ``_seed1_5`` before the extension (``results/week5_compensation_seed1_5.csv``), so the seed-1 files are never
+  overwritten. Several seeds are pooled: each point holds the episodes of every seed (20 with two seeds of 10),
+  and only settings run with every seed are kept (see ``wmdelay.sweep.pool_seeds``).
 
 It also prints the Markdown table used in the README. Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
 
 Example:
     python scripts/make_figures.py --results results --figures figures
+    python scripts/make_figures.py --seed 1 5   # seeds 1 and 5 pooled
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ from wmdelay.sweep import (  # noqa: E402
     gpu_warnings,
     load_run,
     markdown_table,
+    pool_seeds,
     select_runs,
     summary_rows,
     write_compensation_csv,
@@ -76,6 +82,20 @@ MODEL_MARKERS = {
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 
 
+def seed_suffix(seeds: list[int]) -> str:
+    """File-name suffix: none for seed 1 alone (the files of weeks 3 to 5), else ``_seed5`` or ``_seed1_5``."""
+    return "" if seeds == [1] else "_seed" + "_".join(str(s) for s in seeds)
+
+
+def seed_label(seeds: list[int], n: int) -> str:
+    """Figure note: ``seed 1, the same 10 episodes per point`` or ``seeds 1 and 5, the same 20 episodes per point
+    (10 per seed)``."""
+    if len(seeds) == 1:
+        return f"seed {seeds[0]}, the same {n} episodes per point"
+    names = ", ".join(str(s) for s in seeds[:-1]) + f" and {seeds[-1]}"
+    return f"seeds {names}, the same {n} episodes per point ({n // len(seeds)} per seed)"
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--results", default=str(REPO_ROOT / "results"), help="folder that holds the run folders")
@@ -83,7 +103,15 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--csv", help="summary CSV path (default: <results>/week3_summary.csv)")
     p.add_argument("--replan-every", type=int, default=2)
     p.add_argument("--compensation", default="spread", help="delay compensation of the week-5 runs (spread or zero)")
-    p.add_argument("--seed", type=int, default=1)
+    p.add_argument(
+        "--seed",
+        "--seeds",
+        dest="seeds",
+        type=int,
+        nargs="+",
+        default=[1],
+        help="run seed(s); several seeds are pooled, and outputs other than seed 1 get a _seed<...> suffix",
+    )
     p.add_argument("--episodes", type=int, default=10, help="keep only runs with this many episodes")
     p.add_argument(
         "--env",
@@ -138,6 +166,7 @@ def plot_sweep(
     level: float,
     legend_loc: str = "lower left",
     env: str = "wall",
+    seeds: list[int] | None = None,
 ) -> Path | None:
     if not rows:
         return None
@@ -191,7 +220,7 @@ def plot_sweep(
     fig.text(
         0.01,
         0.01,
-        f"{ENV_LABELS[env]}, seed 1, the same {n} episodes per point. "
+        f"{ENV_LABELS[env]}, {seed_label(seeds or [1], n)}. "
         f"Bars: {level:.0%} percentile bootstrap over episodes.{DISTANCE_NOTES[env]}",
         color=TEXT_2,
         fontsize=8,
@@ -203,7 +232,9 @@ def plot_sweep(
     return path
 
 
-def plot_overview(delay_rows: list[dict], noise_rows: list[dict], path: Path, level: float) -> Path | None:
+def plot_overview(
+    delay_rows: list[dict], noise_rows: list[dict], path: Path, level: float, seeds: list[int] | None = None
+) -> Path | None:
     """Success rate against delay (left) and pixel noise (right), one line per model, shared y axis.
 
     Each panel's leftmost point is the model's clean run (delay 0, no noise), so both panels start from the same value.
@@ -240,7 +271,7 @@ def plot_overview(delay_rows: list[dict], noise_rows: list[dict], path: Path, le
     fig.text(
         0.01,
         0.01,
-        f"Wall, seed 1, the same {n} episodes per point, replanning every 2 actions. "
+        f"Wall, {seed_label(seeds or [1], n)}, replanning every 2 actions. "
         f"Bars: {level:.0%} percentile bootstrap over episodes.",
         color=TEXT_2,
         fontsize=8,
@@ -252,7 +283,7 @@ def plot_overview(delay_rows: list[dict], noise_rows: list[dict], path: Path, le
     return path
 
 
-def plot_compensation(rows: list[dict], path: Path, level: float) -> Path | None:
+def plot_compensation(rows: list[dict], path: Path, level: float, seeds: list[int] | None = None) -> Path | None:
     """Success rate against delay, one colour per model: solid without compensation, dashed with it."""
     if not any(r["compensated"] and r["delay_steps"] > 0 for r in rows):
         return None
@@ -304,7 +335,7 @@ def plot_compensation(rows: list[dict], path: Path, level: float) -> Path | None
     fig.text(
         0.01,
         0.01,
-        f"Wall, seed 1, the same {n} episodes per point. Bars: {level:.0%} bootstrap.\n"
+        f"Wall, {seed_label(seeds or [1], n)}. Bars: {level:.0%} bootstrap.\n"
         "At delay 0 both curves are the same run (nothing to catch up on).",
         color=TEXT_2,
         fontsize=7,
@@ -321,7 +352,8 @@ def plot_env_delay_sweep(selected: dict, args: argparse.Namespace) -> None:
     results, label = Path(args.results), ENV_LABELS[args.env]
     rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
     rows = [r for r in rows if r["pixel_noise_std"] == 0]
-    print(f"table: {write_summary_csv(rows, args.csv or results / f'{args.env}_summary.csv')}")
+    suffix = seed_suffix(args.seeds)
+    print(f"table: {write_summary_csv(rows, args.csv or results / f'{args.env}_summary{suffix}.csv')}")
     for warning in gpu_warnings(rows):
         print(f"WARNING: {warning}")
     path = plot_sweep(
@@ -329,15 +361,32 @@ def plot_env_delay_sweep(selected: dict, args: argparse.Namespace) -> None:
         "delay_steps",
         "Observation delay (simulator steps)",
         f"Planning on {label} with delayed observations (replanning every {args.replan_every} actions)",
-        Path(args.figures) / f"{args.env}_success_vs_delay.png",
+        Path(args.figures) / f"{args.env}_success_vs_delay{suffix}.png",
         args.level,
         legend_loc="upper right",
         env=args.env,
+        seeds=args.seeds,
     )
     if path is not None:
         print(f"figure: {path}")
     print()
     print(markdown_table(rows))
+
+
+def select_seeds(runs: list, args: argparse.Namespace, compensation: str = "none") -> dict:
+    """The runs of ``args.seeds`` (see ``select_runs``); several seeds are pooled with ``pool_seeds``."""
+    per_seed = [
+        select_runs(
+            runs,
+            replan_every=args.replan_every,
+            seed=seed,
+            episodes=args.episodes,
+            compensation=compensation,
+            env=args.env,
+        )
+        for seed in args.seeds
+    ]
+    return per_seed[0] if len(per_seed) == 1 else pool_seeds(per_seed)
 
 
 def main() -> None:
@@ -347,17 +396,19 @@ def main() -> None:
     args = parse_args()
     results = Path(args.results)
     runs = [r for d in sorted(results.iterdir()) if d.is_dir() and (r := load_run(d)) is not None]
-    selected = select_runs(runs, replan_every=args.replan_every, seed=args.seed, episodes=args.episodes, env=args.env)
+    selected = select_seeds(runs, args)
     if not selected:
+        seeds = " and ".join(str(s) for s in args.seeds)
         sys.exit(
-            f"No finished {ENV_LABELS[args.env]} runs with replanning every {args.replan_every} and seed {args.seed} "
+            f"No finished {ENV_LABELS[args.env]} runs with replanning every {args.replan_every} and seed {seeds} "
             f"in {results}"
         )
     if args.env != "wall":
         plot_env_delay_sweep(selected, args)
         return
     rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
-    csv_path = write_summary_csv(rows, args.csv or results / "week3_summary.csv")
+    suffix = seed_suffix(args.seeds)
+    csv_path = write_summary_csv(rows, args.csv or results / f"week3_summary{suffix}.csv")
     print(f"table: {csv_path}")
     for warning in gpu_warnings(rows):
         print(f"WARNING: {warning}")
@@ -372,9 +423,10 @@ def main() -> None:
             "delay_steps",
             "Observation delay (simulator steps)",
             "Planning on Wall with delayed observations (replanning every 2 actions)",
-            figures / "success_vs_delay.png",
+            figures / f"success_vs_delay{suffix}.png",
             args.level,
             legend_loc="upper right",
+            seeds=args.seeds,
         ),
         # Only when a noise run exists: the clean run alone is not a sweep.
         plot_sweep(
@@ -382,36 +434,30 @@ def main() -> None:
             "pixel_noise_std",
             "Gaussian pixel noise σ (0..255 scale)",
             "Planning on Wall with noisy observations (no delay, replanning every 2 actions)",
-            figures / "success_vs_noise.png",
+            figures / f"success_vs_noise{suffix}.png",
             args.level,
+            seeds=args.seeds,
         )
         if any(r["pixel_noise_std"] > 0 for r in noise_rows)
         else None,
-        plot_overview(delay_rows, noise_rows, figures / "success_overview.png", args.level),
+        plot_overview(delay_rows, noise_rows, figures / f"success_overview{suffix}.png", args.level, args.seeds),
     ):
         if path is not None:
             print(f"figure: {path}")
     print()
     print(markdown_table(rows))
 
-    compensated = select_runs(
-        runs,
-        replan_every=args.replan_every,
-        seed=args.seed,
-        episodes=args.episodes,
-        compensation=args.compensation,
-        env=args.env,
-    )
+    compensated = select_seeds(runs, args, compensation=args.compensation)
     if compensated:
         comp_rows = compensation_rows(
             selected, compensated, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed
         )
         print()
-        print(f"table: {write_compensation_csv(comp_rows, results / 'week5_compensation.csv')}")
+        print(f"table: {write_compensation_csv(comp_rows, results / f'week5_compensation{suffix}.csv')}")
         for r in comp_rows:
             if r.get("gpu_differs_from_reference"):
                 print(f"WARNING: {r['run_id']} and its run without compensation ran on different GPUs")
-        fig_path = plot_compensation(comp_rows, figures / "compensation_vs_delay.png", args.level)
+        fig_path = plot_compensation(comp_rows, figures / f"compensation_vs_delay{suffix}.png", args.level, args.seeds)
         if fig_path is not None:
             print(f"figure: {fig_path}")
         print()
