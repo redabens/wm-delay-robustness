@@ -22,7 +22,7 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
 | 4 | Latent drift against delay on Wall ([#19](https://github.com/redabens/wm-delay-robustness/issues/19)) | done: the stale latent drifts away with the delay (0.09 of an unrelated state at 1 step, 0.26 at 8 for DINO-WM); rolling it forward removes 73 to 85% of that drift, see [latent drift](#week-4-latent-drift-against-delay) |
 | 4 | Second environment: DINO-WM on PointMaze, clean baseline and delay sweep ([#20](https://github.com/redabens/wm-delay-robustness/issues/20), [#21](https://github.com/redabens/wm-delay-robustness/issues/21)) | done: same pattern as Wall, 10/10 without delay, 9/10 at 1 and 2 steps, 5/10 at 4 steps (baseline without replanning 9/10), see [PointMaze](#week-4-pointmaze-the-second-environment) |
-| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results) |
+| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results). On PointMaze (DINO-WM, [#25](https://github.com/redabens/wm-delay-robustness/issues/25)): delay 4 from 5 to 9/10, delay 2 from 9 to 10/10, see [PointMaze](#pointmaze-with-compensation) |
 | 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | done, no measurable gain: under delay 4 the check rarely fires (1 and 2/10 vs 3 and 1/10 without it); under pixel noise 75 it fires at every check, which amounts to replanning every action (7 and 10/10 vs 6 and 8/10), see [week-5b results](#week-5b-results) |
 
 No results are reported here until they have been produced by the scripts in this repository.
@@ -467,6 +467,33 @@ models) are being run with seed 5, whose 10 episodes share none with seed 1 (see
 `SEED = 5` in [`notebooks/week5_delay_compensation.ipynb`](notebooks/week5_delay_compensation.ipynb). The results
 will be added as `results/week5_compensation_seed5.csv` (seed 5 alone) and `results/week5_compensation_seed1_5.csv`
 (both seeds pooled).
+
+### PointMaze with compensation
+
+DINO-WM on PointMaze (the second environment of week 4), Colab Pro T4, seed 1, the same 10 episodes and replanning
+every 2 actions as the plain PointMaze runs, `spread` compensation, delays 2 and 4 (run folders
+`results/dino_wm_pointmaze_replan2_delay{2,4}_comp_seed1_ep10/`). Same pairing and bootstrap as on Wall
+([`results/pointmaze_compensation.csv`](results/pointmaze_compensation.csv), written by
+`scripts/make_figures.py --env pointmaze`). To run them: [`notebooks/week4_pointmaze.ipynb`](notebooks/week4_pointmaze.ipynb)
+with `DELAYS = [4, 2]`, `RUN_BASELINE = False` and `COMPENSATION = "spread"` (about 6 h on one T4).
+
+| Delay | Plain | Compensated | Gain [95% CI] | Median final state distance, plain → compensated | Failed episodes (compensated) |
+|-------|-------|-------------|---------------|--------------------------------------------------|-------------------------------|
+| 2 | 9/10 | 10/10 | +0.1 [+0.0, +0.3] | 2.30 → 1.50 | - |
+| 4 | 5/10 | **9/10** | +0.4 [+0.1, +0.7] | 2.69 → 2.56 | 5 |
+
+Without delay: 10/10 (median 1.47).
+
+![PointMaze success rate against delay, with and without compensation](figures/pointmaze_compensation_vs_delay.png)
+
+- The same correction, unchanged, restores delay 4 on a second environment: 9/10 against 5/10 without it, with a
+  paired interval that excludes zero. Delay 2 goes back to the no-delay 10/10.
+- The final state distance includes the velocity, so it stays above the 0.5 success radius even when every episode
+  succeeds (as in the [week-4 PointMaze runs](#week-4-pointmaze-the-second-environment)); success is the measure here.
+- On PointMaze the actions are forces on a point with velocity, so filling a partial action block with the mean
+  action (`spread`) is an approximation, not the exact displacement it is on Wall.
+- Cost: about 1,050 s per episode on a T4, against 949 s for the plain runs.
+- Caveats as on Wall: one seed, 10 episodes, the delay and the executed actions known exactly; DINO-WM only.
 
 ## Week 5b: replanning when prediction and image disagree
 

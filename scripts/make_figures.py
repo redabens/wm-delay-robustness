@@ -13,7 +13,8 @@ Reads every finished run (``summary.json`` with ``"complete": true`` and ``episo
   ``figures/pointmaze_success_vs_delay.png``, from the PointMaze runs;
 - when runs with delay compensation exist (week 5, ``--delay-compensation`` in ``run_baseline.py``):
   ``results/week5_compensation.csv`` (each compensated run paired with the plain run at the same delay) and
-  ``figures/compensation_vs_delay.png`` (success against delay, without and with compensation);
+  ``figures/compensation_vs_delay.png`` (success against delay, without and with compensation); with
+  ``--env pointmaze``, ``results/pointmaze_compensation.csv`` and ``figures/pointmaze_compensation_vs_delay.png``;
 - with another seed (``--seed 5``) or several (``--seed 1 5``): the same outputs, named with ``_seed5`` or
   ``_seed1_5`` before the extension (``results/week5_compensation_seed1_5.csv``), so the seed-1 files are never
   overwritten. Several seeds are pooled: each point holds the episodes of every seed (20 with two seeds of 10),
@@ -283,7 +284,9 @@ def plot_overview(
     return path
 
 
-def plot_compensation(rows: list[dict], path: Path, level: float, seeds: list[int] | None = None) -> Path | None:
+def plot_compensation(
+    rows: list[dict], path: Path, level: float, seeds: list[int] | None = None, env: str = "wall"
+) -> Path | None:
     """Success rate against delay, one colour per model: solid without compensation, dashed with it."""
     if not any(r["compensated"] and r["delay_steps"] > 0 for r in rows):
         return None
@@ -335,7 +338,7 @@ def plot_compensation(rows: list[dict], path: Path, level: float, seeds: list[in
     fig.text(
         0.01,
         0.01,
-        f"Wall, {seed_label(seeds or [1], n)}. Bars: {level:.0%} bootstrap.\n"
+        f"{ENV_LABELS[env]}, {seed_label(seeds or [1], n)}. Bars: {level:.0%} bootstrap.\n"
         "At delay 0 both curves are the same run (nothing to catch up on).",
         color=TEXT_2,
         fontsize=7,
@@ -389,6 +392,33 @@ def select_seeds(runs: list, args: argparse.Namespace, compensation: str = "none
     return per_seed[0] if len(per_seed) == 1 else pool_seeds(per_seed)
 
 
+def report_compensation(runs: list, selected: dict, args: argparse.Namespace) -> None:
+    """Week-5 table and figure: each compensated run paired with the plain run at the same delay (if any exist)."""
+    compensated = select_seeds(runs, args, compensation=args.compensation)
+    if not compensated:
+        return
+    # Wall keeps its week-5 file names; another environment gets its own, prefixed with its name.
+    suffix = seed_suffix(args.seeds)
+    stem = ("week5_compensation", "compensation_vs_delay")
+    if args.env != "wall":
+        stem = (f"{args.env}_compensation", f"{args.env}_compensation_vs_delay")
+    comp_rows = compensation_rows(
+        selected, compensated, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed
+    )
+    print()
+    print(f"table: {write_compensation_csv(comp_rows, Path(args.results) / f'{stem[0]}{suffix}.csv')}")
+    for r in comp_rows:
+        if r.get("gpu_differs_from_reference"):
+            print(f"WARNING: {r['run_id']} and its run without compensation ran on different GPUs")
+    fig_path = plot_compensation(
+        comp_rows, Path(args.figures) / f"{stem[1]}{suffix}.png", args.level, args.seeds, env=args.env
+    )
+    if fig_path is not None:
+        print(f"figure: {fig_path}")
+    print()
+    print(compensation_markdown_table(comp_rows))
+
+
 def main() -> None:
     # The table header has "σ": a Windows console (cp1252) cannot encode it, so print UTF-8 everywhere.
     if hasattr(sys.stdout, "reconfigure"):
@@ -405,6 +435,7 @@ def main() -> None:
         )
     if args.env != "wall":
         plot_env_delay_sweep(selected, args)
+        report_compensation(runs, selected, args)
         return
     rows = summary_rows(selected, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed)
     suffix = seed_suffix(args.seeds)
@@ -447,21 +478,7 @@ def main() -> None:
     print()
     print(markdown_table(rows))
 
-    compensated = select_seeds(runs, args, compensation=args.compensation)
-    if compensated:
-        comp_rows = compensation_rows(
-            selected, compensated, n_resamples=args.n_resamples, level=args.level, seed=args.bootstrap_seed
-        )
-        print()
-        print(f"table: {write_compensation_csv(comp_rows, results / f'week5_compensation{suffix}.csv')}")
-        for r in comp_rows:
-            if r.get("gpu_differs_from_reference"):
-                print(f"WARNING: {r['run_id']} and its run without compensation ran on different GPUs")
-        fig_path = plot_compensation(comp_rows, figures / f"compensation_vs_delay{suffix}.png", args.level, args.seeds)
-        if fig_path is not None:
-            print(f"figure: {fig_path}")
-        print()
-        print(compensation_markdown_table(comp_rows))
+    report_compensation(runs, selected, args)
 
 
 if __name__ == "__main__":

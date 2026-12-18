@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-18 (week-6 report, after PRs #56 and #58; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-18 (week-5 delay compensation on PointMaze, after PR #57; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -66,7 +66,10 @@ Last updated: 2026-12-18 (week-6 report, after PRs #56 and #58; Drive listed on 
 | 2026-12-18 | [#56](https://github.com/redabens/wm-delay-robustness/pull/56) | Second seed for week 5 (code only, runs pending): `week5_delay_compensation.ipynb` takes `SEED` (5) and also runs the plain delays, with a session cap (`MAX_HOURS`) and `SKIP`/`ONLY`; `make_figures.py --seed 5` and `--seed 1 5` (pooled) write `_seed5` / `_seed1_5` files | `efd76bd` |
 | 2026-12-18 | - | Week-6 plan approved: 4-page LaTeX report with generated numbers, 1-minute video from 3 replayed episodes, short final README, v1.0 after the second seed (seed 5) | - |
 | 2026-12-18 | [#58](https://github.com/redabens/wm-delay-robustness/pull/58) | Week-6 video tooling (issue #29): `--only-episodes`, `--save-trajectory` (`src/wmdelay/trajectory.py`), `make_video.py`, `week6_video_episodes.ipynb`; replays pending | `a44ab87` |
-| 2026-12-18 | this PR | Week-6 report, first version (issue #28): `report/` (LaTeX, `report.pdf`), `make_report_numbers.py` (every number of the report from `results/`), `make_report_figures.py`, `tests/test_report_numbers.py`; seed 1 only | - |
+| 2026-12-18 | [#57](https://github.com/redabens/wm-delay-robustness/pull/57) | Week-6 report, first version (issue #28): `report/` (LaTeX, `report.pdf`), `make_report_numbers.py` (every number of the report from `results/`), `make_report_figures.py`, `tests/test_report_numbers.py`; seed 1 only | `dbf13b0` |
+| 2026-12-18 | - | Issues #23 and #24 closed as done (week-5 compensation and week-5b surprise check, results in #54); #25 still needed PointMaze points | - |
+| 2026-12-18 | Colab `week4_pointmaze` (compensation) | One Colab Pro T4 session, `DELAYS = [4, 2]`, `RUN_BASELINE = False`, `--delay-compensation spread` added to the smoke test and the runs: delay 4 9/10, delay 2 10/10 (see [W5-PointMaze](#w5-pointmaze-delay-compensation-on-the-second-environment)), 12:42 to 18:32 UTC. Drive not mounted (`USE_DRIVE = False`); the 6 result files were read from the notebook output and checked by SHA-256 | code `cfbc93c` |
+| 2026-12-18 | this PR | Week-5 PointMaze results in git (issue #25, closes epic #22); `make_figures.py --env pointmaze` also writes the compensation table and figure; `week4_pointmaze.ipynb` gets a `COMPENSATION` setting (the session above set the same options by hand) | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -320,6 +323,33 @@ Findings to report:
   failures are the hard episodes (DINO-WM 4 and 5, JEPA-WM 3), plus DINO-WM 0 and JEPA-WM 5 (17 to 20 units).
 - Delay 1: nothing to recover; JEPA-WM loses episode 5 (19.7 units), within noise.
 
+### W5-PointMaze: delay compensation on the second environment
+
+Colab Pro, one Tesla T4 (the GPU of the plain PointMaze runs), `week4_pointmaze.ipynb` with `DELAYS = [4, 2]`,
+`RUN_BASELINE = False` and `--delay-compensation spread`, DINO-WM, seed 1, 10 episodes, replanning every 2 actions,
+CEM chunk size 50. Code `cfbc93c`. Both runs complete, nothing resumed. Smoke test (1 episode, tiny planner, delay
+4, compensation on) passed first: 8 imagined steps, 7 s.
+
+| ID | Delay | Success | Failed episodes | Median final state dist. | Time per episode | Imagined steps per episode | Run folder |
+|----|-------|---------|-----------------|--------------------------|------------------|----------------------------|------------|
+| W5-pm-d2 | 2 | 10/10 | - | 1.50 | 1,047 s | 4 | `dino_wm_pointmaze_replan2_delay2_comp_seed1_ep10` |
+| W5-pm-d4 | 4 | 9/10 | 5 | 2.56 | 1,051 s | 8 | `dino_wm_pointmaze_replan2_delay4_comp_seed1_ep10` |
+
+Paired with the plain run at the same delay (W4-PointMaze; `results/pointmaze_compensation.csv`, paired bootstrap, 95%):
+
+| Delay | Plain → compensated | Success gain | Median distance gain |
+|-------|---------------------|--------------|----------------------|
+| 2 | 9 → 10/10 | +0.1 [+0.0, +0.3] | -0.80 [-1.56, +1.09] |
+| 4 | 5 → 9/10 | +0.4 [+0.1, +0.7] | -0.12 [-1.84, +0.91] |
+
+Findings to report:
+
+- The week-5 result holds on a second environment with no change to the method: delay 4 goes from 5/10 to 9/10
+  (episodes 1, 2, 6 and 7 gained, episode 5 still fails), delay 2 back to the no-delay 10/10.
+- The median final state distance barely moves at delay 4, because it includes the velocity (see W4-PointMaze); the
+  success rate, which uses the position only, is the measure on PointMaze.
+- Delay 1 was not run with compensation: at 9/10 there was little to recover, as on Wall.
+
 ### W5b: replanning on surprise
 
 Colab Pro, one Tesla T4, `week5b_replan_on_surprise.ipynb` (one copy per model in Drive), seed 1, 10 episodes,
@@ -370,6 +400,7 @@ Findings to report:
 | DreamerV3 planning cost chosen on 10 validation episodes (seed 101) between `goal_posterior` and `feat_l2` | An RSSM latent is not a frozen-encoder feature, so DINO-WM's L2 objective has no exact equivalent; choosing on separate episodes keeps the 10 test episodes out of the choice | same thread |
 | Week 5 correction = catch up on the delay in imagination, before replanning on prediction errors | Needs no retraining and no new hyperparameter, applies unchanged to every model with `encode` and `unroll`, and targets the cause measured in weeks 2 and 3 (the planner starts from a stale state) | thread "Corriger le retard en imagination", 2026-12-16 |
 | Partial action blocks completed with the mean displacement (`spread`), `zero` kept as an option | Delays 1, 2, 4 are shorter than one model step (5 simulator steps). Both end at the true position on Wall, but zero actions never occur in the training data | same thread |
+| PointMaze compensated runs (issue #25) at delays 4 and 2 only, on the author's Colab Pro (one T4, about 6 h) | Delay 4 is where PointMaze loses (5/10); delay 1 is already 9/10. Same GPU type as the plain PointMaze runs, so the pairing holds | thread "Rattraper les issues des semaines 1 à 5", 2026-12-18 |
 | Week-4 issues #19-#21 (latent drift, PointMaze) done after the DreamerV3 work instead of being dropped; PointMaze moves to Bonus, with a stated limitation, if it does not install on Kaggle in one session | Open tasks of finished weeks must be done | thread "Rattraper les issues des phases terminées", 2026-12-16 |
 | Diagnose DreamerV3's 0/10 before any fix or new training | One trained model, about 25 GPU minutes, separates data, model and cost problems | thread "Entraîner DreamerV3 sur Wall", 2026-12-16 |
 | DreamerV3 test episodes planned with `proprio_l2` (third cost, added by the diagnosis) | Only cost whose ranking follows the real distance (Spearman 0.72 vs 0.24 and 0.34). Chosen from the cost-ranking check on `wall_single` validation windows, not from the test episodes; on the 10 validation episodes it gives 1/10 | same thread |
@@ -472,6 +503,7 @@ There are no logs for the week-1 runs (the week-1 notebook prints to the cell ou
 | Live sweep logs | `sweep_logs/` on the runtime disk, copied to Drive `logs/` every minute |
 | W3 Kaggle runs (5 runs) | Kaggle notebook output, version "week3 kaggle_t4 runs"; `summary.json` and `episodes.csv` copied to git in PR #45. Not on Drive. |
 | W4 drift and PointMaze runs | Colab runtime disk only (Drive not mounted), downloaded as `week4_results.tgz` to the author's PC; `summary.json`, `episodes.csv` (or `drift_steps.csv` and `drift_summary.csv`) and `eval_config.yaml` copied to git in this PR. |
+| W5 PointMaze runs (2 runs) | Colab runtime disk only (Drive not mounted, runtime deleted after the copy); `summary.json`, `episodes.csv` and `eval_config.yaml` read from the notebook output, checked by SHA-256 and copied to git in this PR. Logs not kept. |
 | W5 runs (6 runs) | Kaggle notebook `week5-delay-compensation` output (versions 1 and 2, `week5_results_seed1.zip` in version 2); `summary.json`, `episodes.csv`, `eval_config.yaml` copied to git in this PR. Not on Drive. |
 | W5b runs (6 runs) | Drive `MyDrive/wm-delay-robustness/week5b_results/` (not re-listed in this section): run folders with `episodes/` videos, `logs/`, `surprise_thresholds.json`. `summary.json`, `episodes.csv`, `eval_config.yaml` and `surprise_checks.csv` copied to git in this PR. |
 
@@ -514,6 +546,7 @@ remain possible.
 | DINO-WM | 1, 2, 4 | spread | 3 | done (W5): 8, 7, 7/10 |
 | JEPA-WM | 1, 2, 4 | spread | 3 | done (W5): 8, 9, 8/10 |
 | DreamerV3 | 1, 2, 4 | spread | 3 | not run; at 1/10 without delay a gain would be hard to measure |
+| DINO-WM, PointMaze (#25) | 2, 4 | spread | 2 | done (W5-PointMaze): 10, 9/10 |
 
 - Same seed, episodes and replanning as the plain runs (W2, W3); each compensated run is paired with the plain run at the same delay. Delay 0 needs no run (identical by construction).
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
@@ -554,7 +587,7 @@ remain possible.
 - The reduced week-3 grid does not measure delay and noise together.
 - On Wall the proprio (exact dot position) stays clean under pixel noise, so pixel noise may hurt less than with image-only planning.
 - With 10 episodes the bootstrap intervals are wide and the percentile bootstrap is slightly optimistic for small samples.
-- The delay compensation knows the delay and the executed actions exactly, and on Wall the dot's displacement is the sum of its actions; real systems have uncertain delays and less simple dynamics.
+- The delay compensation knows the delay and the executed actions exactly, and on Wall the dot's displacement is the sum of its actions; real systems have uncertain delays and less simple dynamics. On PointMaze the actions are forces on a point with velocity, so the `spread` filling of a partial action block is only an approximation.
 - The delay compensation and the surprise check roll the *learned* model forward. Trained on `wall_single` (about 0.68 x action per step) and run in the simulator (2 x action), the models may catch up only part of the real displacement, and their 1-step predictions are off by the same mismatch; the surprise threshold is measured in the simulator, so it includes this error.
 - DreamerV3 plans poorly on Wall (1/10 without delay), so its delay sweep says nothing about a reconstruction model's robustness to delay; it is a single training run with default settings, not a tuned baseline.
 - The Wall dataset (`wall_single`) moves the dot by about 0.68 x the action per step, the simulator by 2 x the action. Every model trained on it plans in a simulator whose dynamics differ from its training data; the protocol is the same for all three models, and the mismatch is not corrected.

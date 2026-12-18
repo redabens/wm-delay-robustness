@@ -132,6 +132,34 @@ def test_pointmaze_runs_get_their_own_table_and_figure(tmp_path, write_run):
     assert "2/10" not in out
 
 
+def test_pointmaze_compensated_runs_get_their_own_table_and_figure(tmp_path, write_run):
+    results = tmp_path / "results"
+    for delay, n_ok in ((0, 3), (4, 3)):
+        write_run(results, "dino_wm_wall", delay, 0.0, [True] * n_ok + [False] * (10 - n_ok))
+    write_run(results, "dino_wm_wall", 4, 0.0, [True] * 7 + [False] * 3, compensation="spread")
+    for delay, n_ok, n_comp in ((0, 10, None), (2, 9, 10), (4, 5, 9)):
+        write_run(results, "dino_wm_pointmaze", delay, 0.0, [True] * n_ok + [False] * (10 - n_ok), env="pointmaze")
+        if n_comp is not None:
+            write_run(
+                results,
+                "dino_wm_pointmaze",
+                delay,
+                0.0,
+                [True] * n_comp + [False] * (10 - n_comp),
+                compensation="spread",
+                env="pointmaze",
+            )
+    out = _make_figures(tmp_path, results, "--env", "pointmaze")
+    assert (results / "pointmaze_compensation.csv").exists()
+    assert (tmp_path / "fig" / "pointmaze_compensation_vs_delay.png").stat().st_size > 0
+    # The Wall week-5 files are left alone, and the Wall runs stay out of the PointMaze table.
+    assert not (results / "week5_compensation.csv").exists()
+    assert not (tmp_path / "fig" / "compensation_vs_delay.png").exists()
+    assert "| DINO-WM | 4 | spread | 9/10" in out
+    assert "| DINO-WM | 4 | none | 5/10" in out
+    assert "7/10" not in out
+
+
 def test_every_environment_has_a_distance_label_and_state_kind():
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
     try:
