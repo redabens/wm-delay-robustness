@@ -13,3 +13,12 @@ results/**/*.pdf
 # DreamerV3 weights and training checkpoints (about 100 MB and 300 MB): kept on Kaggle / Drive, not in git.
 results/**/model.pt*
 results/**/checkpoint.pt*
+# LaTeX build files of the report (report/report.pdf itself is versioned)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out
+report/*.synctex.gz

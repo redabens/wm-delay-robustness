@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-18 (second-seed code for week 5, after PR #55; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-18 (week-6 report, after PRs #56 and #58; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -63,7 +63,10 @@ Last updated: 2026-12-18 (second-seed code for week 5, after PR #55; Drive liste
 | 2026-12-17 | [#54](https://github.com/redabens/wm-delay-robustness/pull/54) | Week-5 and 5b results in git (12 run folders, `week5_compensation.csv`, `compensation_vs_delay.png`); notebooks: zip-cell fix and automatic `RESUME_FROM` on Kaggle | `07cd254` |
 | 2026-12-17 | Colab `week4_pointmaze` (with a drift cell) | One Colab Pro T4 session: latent drift for DINO-WM and JEPA-WM (2 min), then the 5 PointMaze runs (21:43 to 09:25 UTC). Drive was not mounted (the consent prompt timed out), so the results stayed on the runtime disk and were downloaded as `week4_results.tgz` | code `25306f1` |
 | 2026-12-18 | [#55](https://github.com/redabens/wm-delay-robustness/pull/55) | Week-4 latent drift and PointMaze results in git (issues #19, #20, #21); PointMaze figure without a success radius on the distance panel (its distance includes the velocity) | `cfbc93c` |
-| 2026-12-18 | this PR | Second seed for week 5 (code only, runs pending): `week5_delay_compensation.ipynb` takes `SEED` (5) and also runs the plain delays, with a session cap (`MAX_HOURS`) and `SKIP`/`ONLY`; `make_figures.py --seed 5` and `--seed 1 5` (pooled) write `_seed5` / `_seed1_5` files | - |
+| 2026-12-18 | [#56](https://github.com/redabens/wm-delay-robustness/pull/56) | Second seed for week 5 (code only, runs pending): `week5_delay_compensation.ipynb` takes `SEED` (5) and also runs the plain delays, with a session cap (`MAX_HOURS`) and `SKIP`/`ONLY`; `make_figures.py --seed 5` and `--seed 1 5` (pooled) write `_seed5` / `_seed1_5` files | `efd76bd` |
+| 2026-12-18 | - | Week-6 plan approved: 4-page LaTeX report with generated numbers, 1-minute video from 3 replayed episodes, short final README, v1.0 after the second seed (seed 5) | - |
+| 2026-12-18 | [#58](https://github.com/redabens/wm-delay-robustness/pull/58) | Week-6 video tooling (issue #29): `--only-episodes`, `--save-trajectory` (`src/wmdelay/trajectory.py`), `make_video.py`, `week6_video_episodes.ipynb`; replays pending | `a44ab87` |
+| 2026-12-18 | this PR | Week-6 report, first version (issue #28): `report/` (LaTeX, `report.pdf`), `make_report_numbers.py` (every number of the report from `results/`), `make_report_figures.py`, `tests/test_report_numbers.py`; seed 1 only | - |
 
 ## 2. Common setup (for the Method section)
 
