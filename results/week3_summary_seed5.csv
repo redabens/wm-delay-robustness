@@ -1,0 +1,9 @@
+model,delay_steps,pixel_noise_std,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,median_end_distance,median_end_distance_ci_low,median_end_distance_ci_high,success_rate_diff,success_rate_diff_ci_low,success_rate_diff_ci_high,median_end_distance_diff,median_end_distance_diff_ci_low,median_end_distance_diff_ci_high,gpu,gpu_differs_from_reference,run_id
+dino_wm_wall,0,0.0,10,10,1.0,1.0,1.0,0.6057,0.3113,1.0222,,,,,,,Tesla T4,,dino_wm_wall_replan2_seed5_ep10
+dino_wm_wall,1,0.0,10,9,0.9,0.7,1.0,1.6639,0.8399,2.8602,-0.1,-0.3,0.0,1.0581,0.1271,2.5489,Tesla T4,False,dino_wm_wall_replan2_delay1_seed5_ep10
+dino_wm_wall,2,0.0,10,7,0.7,0.4,1.0,3.3269,2.2658,5.7569,-0.3,-0.6,0.0,2.7212,1.52,5.4457,Tesla T4,False,dino_wm_wall_replan2_delay2_seed5_ep10
+dino_wm_wall,4,0.0,10,1,0.1,0.0,0.3,5.7237,4.848,13.2491,-0.9,-1.0,-0.7,5.1179,4.0377,12.9378,Tesla T4,False,dino_wm_wall_replan2_delay4_seed5_ep10
+jepa_wm_wall,0,0.0,10,10,1.0,1.0,1.0,0.3433,0.1045,0.8215,,,,,,,Tesla T4,,jepa_wm_wall_replan2_seed5_ep10
+jepa_wm_wall,1,0.0,10,10,1.0,1.0,1.0,0.9243,0.8033,3.3693,0.0,0.0,0.0,0.581,0.1524,3.0809,Tesla T4,False,jepa_wm_wall_replan2_delay1_seed5_ep10
+jepa_wm_wall,2,0.0,10,8,0.8,0.5,1.0,3.0308,1.8295,5.0992,-0.2,-0.5,0.0,2.6875,1.2118,4.797,Tesla T4,False,jepa_wm_wall_replan2_delay2_seed5_ep10
+jepa_wm_wall,4,0.0,10,1,0.1,0.0,0.3,6.1888,5.1853,7.8145,-0.9,-1.0,-0.7,5.8456,4.931,7.3197,Tesla T4,False,jepa_wm_wall_replan2_delay4_seed5_ep10

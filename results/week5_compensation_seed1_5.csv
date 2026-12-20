@@ -1,0 +1,17 @@
+model,delay_steps,compensated,compensation,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,median_end_distance,median_end_distance_ci_low,median_end_distance_ci_high,success_rate_gain,success_rate_gain_ci_low,success_rate_gain_ci_high,median_end_distance_gain,median_end_distance_gain_ci_low,median_end_distance_gain_ci_high,gpu,gpu_differs_from_reference,run_id
+dino_wm_wall,0,False,none,20,18,0.9,0.75,1.0,0.6083,0.3406,0.9765,,,,,,,Tesla T4,,dino_wm_wall_replan2_seed1_ep10+dino_wm_wall_replan2_seed5_ep10
+dino_wm_wall,0,True,none,20,18,0.9,0.75,1.0,0.6083,0.3406,0.9765,,,,,,,Tesla T4,,dino_wm_wall_replan2_seed1_ep10+dino_wm_wall_replan2_seed5_ep10
+dino_wm_wall,1,False,none,20,17,0.85,0.7,1.0,1.704,1.4394,2.6403,,,,,,,Tesla T4,,dino_wm_wall_replan2_delay1_seed1_ep10+dino_wm_wall_replan2_delay1_seed5_ep10
+dino_wm_wall,1,True,spread,20,17,0.85,0.7,1.0,0.4255,0.3108,0.7079,0.0,0.0,0.0,-1.2785,-2.2106,-0.8363,Tesla T4,False,dino_wm_wall_replan2_delay1_comp_seed1_ep10+dino_wm_wall_replan2_delay1_comp_seed5_ep10
+dino_wm_wall,2,False,none,20,13,0.65,0.45,0.85,3.8283,2.6978,5.6254,,,,,,,Tesla T4,,dino_wm_wall_replan2_delay2_seed1_ep10+dino_wm_wall_replan2_delay2_seed5_ep10
+dino_wm_wall,2,True,spread,20,17,0.85,0.7,1.0,0.3914,0.3032,0.7731,0.2,0.05,0.4,-3.4368,-5.2282,-2.2362,Tesla T4,False,dino_wm_wall_replan2_delay2_comp_seed1_ep10+dino_wm_wall_replan2_delay2_comp_seed5_ep10
+dino_wm_wall,4,False,none,20,4,0.2,0.05,0.4,5.6287,4.9587,7.7713,,,,,,,Tesla T4,,dino_wm_wall_replan2_delay4_seed1_ep10+dino_wm_wall_replan2_delay4_seed5_ep10
+dino_wm_wall,4,True,spread,20,17,0.85,0.7,1.0,0.4787,0.382,0.8678,0.65,0.4,0.9,-5.15,-7.3091,-4.2016,Tesla T4,False,dino_wm_wall_replan2_delay4_comp_seed1_ep10+dino_wm_wall_replan2_delay4_comp_seed5_ep10
+jepa_wm_wall,0,False,none,20,19,0.95,0.85,1.0,0.3579,0.24,0.5637,,,,,,,Tesla T4,,jepa_wm_wall_replan2_seed1_ep10+jepa_wm_wall_replan2_seed5_ep10
+jepa_wm_wall,0,True,none,20,19,0.95,0.85,1.0,0.3579,0.24,0.5637,,,,,,,Tesla T4,,jepa_wm_wall_replan2_seed1_ep10+jepa_wm_wall_replan2_seed5_ep10
+jepa_wm_wall,1,False,none,20,19,0.95,0.85,1.0,1.7194,0.9243,3.0034,,,,,,,Tesla T4,,jepa_wm_wall_replan2_delay1_seed1_ep10+jepa_wm_wall_replan2_delay1_seed5_ep10
+jepa_wm_wall,1,True,spread,20,18,0.9,0.75,1.0,0.3058,0.2415,0.4488,-0.05,-0.15,0.0,-1.4136,-2.6939,-0.5987,Tesla T4,False,jepa_wm_wall_replan2_delay1_comp_seed1_ep10+jepa_wm_wall_replan2_delay1_comp_seed5_ep10
+jepa_wm_wall,2,False,none,20,13,0.65,0.45,0.85,3.5233,2.3369,5.0717,,,,,,,Tesla T4,,jepa_wm_wall_replan2_delay2_seed1_ep10+jepa_wm_wall_replan2_delay2_seed5_ep10
+jepa_wm_wall,2,True,spread,20,19,0.95,0.85,1.0,0.4452,0.1999,0.8887,0.3,0.1,0.5,-3.0781,-4.677,-1.7296,Tesla T4,False,jepa_wm_wall_replan2_delay2_comp_seed1_ep10+jepa_wm_wall_replan2_delay2_comp_seed5_ep10
+jepa_wm_wall,4,False,none,20,2,0.1,0.0,0.25,5.9698,5.7184,7.5073,,,,,,,Tesla T4,,jepa_wm_wall_replan2_delay4_seed1_ep10+jepa_wm_wall_replan2_delay4_seed5_ep10
+jepa_wm_wall,4,True,spread,20,18,0.9,0.75,1.0,0.3735,0.296,0.503,0.8,0.6,0.95,-5.5963,-7.1409,-5.2776,Tesla T4,False,jepa_wm_wall_replan2_delay4_comp_seed1_ep10+jepa_wm_wall_replan2_delay4_comp_seed5_ep10

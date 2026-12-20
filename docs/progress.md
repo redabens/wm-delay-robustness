@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-18 (week-5 delay compensation on PointMaze, after PR #57; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-20 (week-5 second seed results, after PR #59; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -69,7 +69,11 @@ Last updated: 2026-12-18 (week-5 delay compensation on PointMaze, after PR #57; 
 | 2026-12-18 | [#57](https://github.com/redabens/wm-delay-robustness/pull/57) | Week-6 report, first version (issue #28): `report/` (LaTeX, `report.pdf`), `make_report_numbers.py` (every number of the report from `results/`), `make_report_figures.py`, `tests/test_report_numbers.py`; seed 1 only | `dbf13b0` |
 | 2026-12-18 | - | Issues #23 and #24 closed as done (week-5 compensation and week-5b surprise check, results in #54); #25 still needed PointMaze points | - |
 | 2026-12-18 | Colab `week4_pointmaze` (compensation) | One Colab Pro T4 session, `DELAYS = [4, 2]`, `RUN_BASELINE = False`, `--delay-compensation spread` added to the smoke test and the runs: delay 4 9/10, delay 2 10/10 (see [W5-PointMaze](#w5-pointmaze-delay-compensation-on-the-second-environment)), 12:42 to 18:32 UTC. Drive not mounted (`USE_DRIVE = False`); the 6 result files were read from the notebook output and checked by SHA-256 | code `cfbc93c` |
-| 2026-12-18 | this PR | Week-5 PointMaze results in git (issue #25, closes epic #22); `make_figures.py --env pointmaze` also writes the compensation table and figure; `week4_pointmaze.ipynb` gets a `COMPENSATION` setting (the session above set the same options by hand) | - |
+| 2026-12-18 | [#59](https://github.com/redabens/wm-delay-robustness/pull/59) | Week-5 PointMaze results in git (issue #25, closes epic #22); `make_figures.py --env pointmaze` also writes the compensation table and figure; `week4_pointmaze.ipynb` gets a `COMPENSATION` setting (the session above set the same options by hand) | `0c1dae1` |
+| 2026-12-18 | Kaggle `week5-seed5-delay-compensation` v1 | Seed 5, `MAX_HOURS = 5.0` (5.55 h of quota left): delay 4 plain (DINO-WM 1/10, JEPA-WM 1/10) and JEPA-WM compensated (10/10); DINO-WM delay 4 compensated (4 episodes) and delay 0 (2) stopped at the cap (exit code -15), as designed | code `a44ab87` |
+| 2026-12-19 | Kaggle `week5-seed5-delay-compensation` v2 | Quota reset at 00:00 UTC on Saturday (not a week later). v1 output as input: `RESUME_FROM` found it, finished runs exited at once, the stopped runs resumed after 4 and 2 episodes; 9 of the 14 runs were complete when it stopped at the 11.5 h cap (DINO-WM delay 2 compensated and delay 1 plain stopped after 8 and 4 episodes, 3 runs not started) | code `0c1dae1` |
+| 2026-12-19/20 | Kaggle `week5-seed5-delay-compensation` v3 | v2 output as input; the last 5 runs, "all runs finished" at 04:13 UTC; 18.0 GPU hours used this week in all | code `0c1dae1` |
+| 2026-12-20 | this PR | Seed-5 results in git (14 run folders), `_seed5` and `_seed1_5` tables and figures | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -350,6 +354,38 @@ Findings to report:
   success rate, which uses the position only, is the measure on PointMaze.
 - Delay 1 was not run with compensation: at 9/10 there was little to recover, as on Wall.
 
+### W5-seed5: delay compensation, second seed
+
+Kaggle notebook `week5-seed5-delay-compensation`, Tesla T4 x2, seed 5 (episode seeds 25 to 70), 10 episodes,
+replanning every 2 actions, `--delay-compensation spread` for the compensated runs; code `a44ab87` (version 1) and
+`0c1dae1` (versions 2 and 3, same evaluation code), three versions joined with `--resume`. All `summary.json` files are
+`"complete": true`; "Resumed episodes" is `resumed_episodes` of the final summary.
+
+| ID | Model | Delay | Compensation | Success | Time per episode | Resumed episodes | Run folder |
+|----|-------|-------|--------------|---------|------------------|------------------|------------|
+| W5s-d0 | DINO-WM | 0 | none | 10/10 | 1,421 s | 2 | `dino_wm_wall_replan2_seed5_ep10` |
+| W5s-d1 | DINO-WM | 1 | none | 9/10 | 1,345 s | 4 | `dino_wm_wall_replan2_delay1_seed5_ep10` |
+| W5s-d1c | DINO-WM | 1 | spread | 9/10 | 1,312 s | 0 | `dino_wm_wall_replan2_delay1_comp_seed5_ep10` |
+| W5s-d2 | DINO-WM | 2 | none | 7/10 | 1,521 s | 0 | `dino_wm_wall_replan2_delay2_seed5_ep10` |
+| W5s-d2c | DINO-WM | 2 | spread | 10/10 | 1,475 s | 8 | `dino_wm_wall_replan2_delay2_comp_seed5_ep10` |
+| W5s-d4 | DINO-WM | 4 | none | 1/10 | 1,207 s | 0 | `dino_wm_wall_replan2_delay4_seed5_ep10` |
+| W5s-d4c | DINO-WM | 4 | spread | 10/10 | 1,359 s | 4 | `dino_wm_wall_replan2_delay4_comp_seed5_ep10` |
+| W5s-j0 | JEPA-WM | 0 | none | 10/10 | 837 s | 0 | `jepa_wm_wall_replan2_seed5_ep10` |
+| W5s-j1 | JEPA-WM | 1 | none | 10/10 | 771 s | 0 | `jepa_wm_wall_replan2_delay1_seed5_ep10` |
+| W5s-j1c | JEPA-WM | 1 | spread | 10/10 | 768 s | 0 | `jepa_wm_wall_replan2_delay1_comp_seed5_ep10` |
+| W5s-j2 | JEPA-WM | 2 | none | 8/10 | 839 s | 0 | `jepa_wm_wall_replan2_delay2_seed5_ep10` |
+| W5s-j2c | JEPA-WM | 2 | spread | 10/10 | 839 s | 0 | `jepa_wm_wall_replan2_delay2_comp_seed5_ep10` |
+| W5s-j4 | JEPA-WM | 4 | none | 1/10 | 732 s | 0 | `jepa_wm_wall_replan2_delay4_seed5_ep10` |
+| W5s-j4c | JEPA-WM | 4 | spread | 10/10 | 733 s | 0 | `jepa_wm_wall_replan2_delay4_comp_seed5_ep10` |
+
+- Paired tables: `results/week5_compensation_seed5.csv` (seed 5) and `results/week5_compensation_seed1_5.csv` (seeds
+  1 and 5 pooled, 20 episodes per point; see the README, [second seed](../README.md#week-5-results-second-seed)).
+- The second seed confirms week 5: at delay 4 both models fall to 1/10 without compensation and reach 10/10 with it.
+  Pooled over 20 episodes, the gain at delay 4 is +0.65 for DINO-WM and +0.8 for JEPA-WM, and the intervals exclude
+  zero for both models at delays 2 and 4 (with seed 1 alone, DINO-WM at delay 4 touched zero).
+- Seed 5's episodes are easier than seed 1's without delay (10/10 for both models, against 8 and 9/10), but not under
+  delay 4 (1/10 for both): the effect of the delay does not come from the episode draw.
+
 ### W5b: replanning on surprise
 
 Colab Pro, one Tesla T4, `week5b_replan_on_surprise.ipynb` (one copy per model in Drive), seed 1, 10 episodes,
@@ -409,7 +445,7 @@ Findings to report:
 | Surprise threshold = 75th percentile of the distances on 5 clean validation episodes (seed 101), one per model | Fixed before any test run, so the 10 test episodes play no part in it; about a quarter of clean checks would trigger, which keeps the extra GPU time moderate | same thread |
 | Week 5b on Colab Pro (the author's existing subscription, no extra purchase), one notebook copy per model | Kaggle's weekly GPU quota went to week 5; Colab Pro gives one GPU session at a time, so DINO-WM then JEPA-WM | thread "Tester les corrections du retard", 2026-12-17 |
 | Second seed for week 5 = seed 5, compensation only (14 runs: delays 0, 1, 2, 4 plain and 1, 2, 4 compensated, DINO-WM and JEPA-WM); week 5b not repeated | All week-5 results come from one set of 10 episodes. Episode `i` of seed `s` uses environment seed `s² + i·s`, so seed 2 would replay 4 of the 10 seed-1 episodes and seed 3 one; seed 5 shares none with seed 1 or with the validation seed 101. The seed-1 plain runs cannot be paired with other episodes, hence the plain runs. Week 5b showed no gain for a reason that holds by construction, and repeating it would cost about 23 more GPU hours | thread "Lancer une 2e graine", 2026-12-18 |
-| Second seed split between Kaggle and Colab Pro: one capped Kaggle version now (5 h 32 of quota left this week: delay 4 first), DINO-WM delay 4 compensated and delay 0 on Colab Pro if compute units remain, the rest on Kaggle after the weekly reset | 14 runs take about 40 GPU hours (about 20 h of a 2 x T4 session), more than the quota left this week; all on T4, like seed 1 | same thread |
+| Second seed split between Kaggle and Colab Pro: one capped Kaggle version now (5 h 32 of quota left this week: delay 4 first), DINO-WM delay 4 compensated and delay 0 on Colab Pro if compute units remain, the rest on Kaggle after the weekly reset | 14 runs take about 40 GPU hours (about 20 h of a 2 x T4 session), more than the quota left this week; all on T4, like seed 1. In the end all 14 runs ran on Kaggle (three versions): the quota was reset at 00:00 UTC on 2026-12-19, so Colab was not needed. | same thread |
 
 ## 5. Bugs and caveats found along the way
 
@@ -422,6 +458,7 @@ Findings to report:
 - **Dataset step vs simulator step** (PR #49, check 0): in `wall_single` the dot moves by about 0.68 x the stored action per step, the simulator by 2 x the action. Found while replaying dataset actions in the simulator; kept as a limitation.
 - **Week-5 zip cell** (2026-12-17): `MERGED.glob("*_comp*")` also matched `week5_compensation.csv`, so `copytree` failed after the table and figure were written; Kaggle marked version 1 as failed, but its runs and output were intact. Fixed in this PR (directories only). Version 2 found the previous output with an automatic `RESUME_FROM`, now in the week-5 and week-5b notebooks.
 - **`surprise_thresholds.json` on Drive**: each per-model notebook copy rewrites it with its own model only (the Drive copy holds JEPA-WM's). The thresholds are also in every run's `summary.json` (`surprise_threshold`), so the file is not in git.
+- **Kaggle log file empty** (2026-12-18): the notebook's `.log` in the Kaggle output was empty; the full log comes from `kaggle kernels logs` (decode it as UTF-8 on Windows: the `σ` in the tables breaks the cp1252 console). `kaggle kernels output` without `--file-pattern` also downloads `.venv-jepa` (several GB).
 - **Seed sensitivity**: the same 10 episode seeds gave 6/10 before and 8/10 after the seeding change (episodes 3 and 9 flipped). Differences of one or two episodes out of 10 are within noise.
 
 ## 6. Google Drive inventory
@@ -503,8 +540,9 @@ There are no logs for the week-1 runs (the week-1 notebook prints to the cell ou
 | Live sweep logs | `sweep_logs/` on the runtime disk, copied to Drive `logs/` every minute |
 | W3 Kaggle runs (5 runs) | Kaggle notebook output, version "week3 kaggle_t4 runs"; `summary.json` and `episodes.csv` copied to git in PR #45. Not on Drive. |
 | W4 drift and PointMaze runs | Colab runtime disk only (Drive not mounted), downloaded as `week4_results.tgz` to the author's PC; `summary.json`, `episodes.csv` (or `drift_steps.csv` and `drift_summary.csv`) and `eval_config.yaml` copied to git in this PR. |
-| W5 PointMaze runs (2 runs) | Colab runtime disk only (Drive not mounted, runtime deleted after the copy); `summary.json`, `episodes.csv` and `eval_config.yaml` read from the notebook output, checked by SHA-256 and copied to git in this PR. Logs not kept. |
+| W5 PointMaze runs (2 runs) | Colab runtime disk only (Drive not mounted, runtime deleted after the copy); `summary.json`, `episodes.csv` and `eval_config.yaml` read from the notebook output, checked by SHA-256 and copied to git in PR #59. Logs not kept. |
 | W5 runs (6 runs) | Kaggle notebook `week5-delay-compensation` output (versions 1 and 2, `week5_results_seed1.zip` in version 2); `summary.json`, `episodes.csv`, `eval_config.yaml` copied to git in this PR. Not on Drive. |
+| W5 seed-5 runs (14 runs) | Kaggle notebook `week5-seed5-delay-compensation` output (versions 1 to 3, `week5_results_seed5.zip` in each); `summary.json`, `episodes.csv`, `eval_config.yaml` copied to git in this PR. Not on Drive. |
 | W5b runs (6 runs) | Drive `MyDrive/wm-delay-robustness/week5b_results/` (not re-listed in this section): run folders with `episodes/` videos, `logs/`, `surprise_thresholds.json`. `summary.json`, `episodes.csv`, `eval_config.yaml` and `surprise_checks.csv` copied to git in this PR. |
 
 ## 7. Planned work
@@ -552,12 +590,12 @@ remain possible.
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb), on Kaggle T4 x2 in pairs, delay 4 first: about 11 h for DINO-WM and JEPA-WM.
 - Then, optionally: replan when the model's prediction and the new image disagree (week 5b below).
 
-### Week 5: second seed (approved 2026-12-18, code in this PR)
+### Week 5: second seed (approved 2026-12-18, code in PR #56, results in this PR)
 
 | Model | Delay | Compensation | Runs | Status |
 |-------|-------|--------------|------|--------|
-| DINO-WM, JEPA-WM | 0, 1, 2, 4 | none | 8 | pending |
-| DINO-WM, JEPA-WM | 1, 2, 4 | spread | 6 | pending |
+| DINO-WM, JEPA-WM | 0, 1, 2, 4 | none | 8 | done (W5-seed5): DINO-WM 10, 9, 7, 1/10, JEPA-WM 10, 10, 8, 1/10 |
+| DINO-WM, JEPA-WM | 1, 2, 4 | spread | 6 | done (W5-seed5): DINO-WM 9, 10, 10/10, JEPA-WM 10, 10, 10/10 |
 
 - Seed 5 (episode seeds 25 to 70), 10 episodes, replanning every 2 actions, T4 only. Each compensated run is paired with the seed-5 plain run at the same delay; `make_figures.py --seed 5` gives the seed-5 tables and figures, `--seed 1 5` the two seeds pooled (20 episodes per point, only settings finished with both seeds).
 - Notebook: [`notebooks/week5_delay_compensation.ipynb`](../notebooks/week5_delay_compensation.ipynb) with `SEED = 5`. Order: delay 4 (DINO-WM plain, JEPA-WM plain, JEPA-WM compensated, DINO-WM compensated), the delay-0 references, then delays 2 and 1. Each GPU takes the next run when free; `MAX_HOURS` stops the runs in time for the table and zip, and the next version resumes them.
@@ -578,7 +616,7 @@ remain possible.
 
 ## 8. Limitations to state in the report
 
-- One seed and 10 episodes per setting: a difference of one or two successes is within noise (the seeding change alone moved the baseline from 6/10 to 8/10).
+- One seed and 10 episodes per setting, except the Wall delay runs of DINO-WM and JEPA-WM with and without compensation (week 5: two seeds, 1 and 5, 20 episodes per setting): a difference of one or two successes is within noise (the seeding change alone moved the baseline from 6/10 to 8/10).
 - A few hard episodes dominate the mean distance: DINO-WM fails episodes 4 and 5 in most settings, JEPA-WM fails episode 3 in every setting.
 - DINO-WM and JEPA-WM are compared run against run, not with a paired test between models.
 - Two environments, both 2D point-mass tasks with a low-dimensional state (Wall, and PointMaze for DINO-WM only).

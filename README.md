@@ -22,7 +22,7 @@ offline, on the same data as DINO-WM. Everything runs on a free or consumer GPU 
 | 4 | DreamerV3 baseline on Wall: offline training, clean episodes, delay sweep | done, weak baseline: trained in 3.6 GPU hours but plans 1/10 when clean, so its delay sweep (1, 0, 2, 0 out of 10) cannot show a delay effect, see [week-4 results](#week-4-results) |
 | 4 | Latent drift against delay on Wall ([#19](https://github.com/redabens/wm-delay-robustness/issues/19)) | done: the stale latent drifts away with the delay (0.09 of an unrelated state at 1 step, 0.26 at 8 for DINO-WM); rolling it forward removes 73 to 85% of that drift, see [latent drift](#week-4-latent-drift-against-delay) |
 | 4 | Second environment: DINO-WM on PointMaze, clean baseline and delay sweep ([#20](https://github.com/redabens/wm-delay-robustness/issues/20), [#21](https://github.com/redabens/wm-delay-robustness/issues/21)) | done: same pattern as Wall, 10/10 without delay, 9/10 at 1 and 2 steps, 5/10 at 4 steps (baseline without replanning 9/10), see [PointMaze](#week-4-pointmaze-the-second-environment) |
-| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results). On PointMaze (DINO-WM, [#25](https://github.com/redabens/wm-delay-robustness/issues/25)): delay 4 from 5 to 9/10, delay 2 from 9 to 10/10, see [PointMaze](#pointmaze-with-compensation) |
+| 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results). On PointMaze (DINO-WM, [#25](https://github.com/redabens/wm-delay-robustness/issues/25)): delay 4 from 5 to 9/10, delay 2 from 9 to 10/10, see [PointMaze](#pointmaze-with-compensation); a second seed (seed 5) confirms it: delay 4 from 1 to 10/10 for both models, see [second seed](#week-5-results-second-seed) |
 | 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | done, no measurable gain: under delay 4 the check rarely fires (1 and 2/10 vs 3 and 1/10 without it); under pixel noise 75 it fires at every check, which amounts to replanning every action (7 and 10/10 vs 6 and 8/10), see [week-5b results](#week-5b-results) |
 
 No results are reported here until they have been produced by the scripts in this repository.
@@ -462,11 +462,36 @@ Without delay: DINO-WM 8/10 (median 0.62, fails episodes 4 and 5), JEPA-WM 9/10 
   data whose step differs from the simulator's (see [`docs/progress.md`](docs/progress.md#8-limitations-to-state-in-the-report)).
   DreamerV3 was not run with compensation: at 1/10 without delay, a gain could not be measured.
 
-**Second seed (pending).** The same 14 settings (delays 0, 1, 2, 4 without and 1, 2, 4 with compensation, both
-models) are being run with seed 5, whose 10 episodes share none with seed 1 (seed 2 would replay 4 of them): set
-`SEED = 5` in [`notebooks/week5_delay_compensation.ipynb`](notebooks/week5_delay_compensation.ipynb). The results
-will be added as `results/week5_compensation_seed5.csv` (seed 5 alone) and `results/week5_compensation_seed1_5.csv`
-(both seeds pooled).
+### Week-5 results, second seed
+
+Kaggle T4 x2, seed 5 (episode seeds 25 to 70, none shared with seed 1), 10 episodes, replanning every 2 actions,
+`spread` compensation. The plain runs were rerun with seed 5, so each compensated run is paired with a plain run on
+the same episodes (run folders `results/*_seed5_ep10/`, three Kaggle versions joined with `--resume`). Tables:
+[`results/week5_compensation_seed5.csv`](results/week5_compensation_seed5.csv) (seed 5) and
+[`results/week5_compensation_seed1_5.csv`](results/week5_compensation_seed1_5.csv) (seeds 1 and 5 pooled, 20 episodes
+per point), from `scripts/make_figures.py --seed 5` and `--seed 1 5`.
+
+| Model | Delay | Seed 5: plain → compensated | Gain [95% CI] | Seeds 1 + 5: plain → compensated | Gain [95% CI] |
+|-------|-------|-----------------------------|---------------|----------------------------------|---------------|
+| DINO-WM | 1 | 9 → 9/10 | +0.0 [+0.0, +0.0] | 17 → 17/20 | +0.00 [+0.00, +0.00] |
+| DINO-WM | 2 | 7 → 10/10 | +0.3 [+0.0, +0.6] | 13 → 17/20 | +0.20 [+0.05, +0.40] |
+| DINO-WM | 4 | 1 → **10/10** | +0.9 [+0.7, +1.0] | 4 → **17/20** | +0.65 [+0.40, +0.90] |
+| JEPA-WM | 1 | 10 → 10/10 | +0.0 [+0.0, +0.0] | 19 → 18/20 | -0.05 [-0.15, +0.00] |
+| JEPA-WM | 2 | 8 → 10/10 | +0.2 [+0.0, +0.5] | 13 → 19/20 | +0.30 [+0.10, +0.50] |
+| JEPA-WM | 4 | 1 → **10/10** | +0.9 [+0.7, +1.0] | 2 → **18/20** | +0.80 [+0.60, +0.95] |
+
+Without delay: seed 5 DINO-WM 10/10, JEPA-WM 10/10; seeds 1 + 5 pooled 18/20 and 19/20.
+
+![Success rate against delay, with and without compensation, seeds 1 and 5 pooled](figures/compensation_vs_delay_seed1_5.png)
+
+- The second seed confirms week 5: at delay 4 both models fall to 1/10 without compensation and reach 10/10 with it.
+  Pooled over 20 episodes, the gain at delay 4 is +0.65 for DINO-WM and +0.8 for JEPA-WM, and the intervals exclude
+  zero for both models at delays 2 and 4 (with seed 1 alone, DINO-WM at delay 4 touched zero).
+- Seed 5's episodes are easier than seed 1's without delay (10/10 for both models, against 8 and 9/10), but not under
+  delay 4 (1/10 for both): the effect of the delay does not come from the episode draw.
+- Delay 1 still has nothing to recover (DINO-WM 17 → 17/20, JEPA-WM 19 → 18/20).
+- Caveats: two seeds and 20 episodes; the pooled bootstrap resamples the 20 episodes without stratifying by seed;
+  DINO-WM runs averaged 1,210 to 1,520 s per episode on Kaggle T4 (1,180 to 1,350 s for seed 1), same GPU type.
 
 ### PointMaze with compensation
 
