@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,0,25,True,0.429634069190533,0.0,1196.567,cem,6,300,30,4,0.0,0.0,0.0,0,5.458907604217529,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,1,30,True,0.46224100521056743,0.0,1207.666,cem,6,300,30,4,0.0,0.0,0.0,0,5.845248699188232,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,2,35,True,0.27017133413932926,0.0,1201.198,cem,6,300,30,4,0.0,0.0,0.0,0,5.393764972686768,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,3,40,True,0.7406691345254699,0.0,1190.271,cem,6,300,30,4,0.0,0.0,0.0,0,5.609489440917969,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,4,45,True,0.4781561494195068,0.0,1457.487,cem,6,300,30,4,0.0,0.0,0.0,0,8.028592109680176,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,5,50,True,0.9026303347516488,0.0,1473.456,cem,6,300,30,4,0.0,0.0,0.0,0,9.920872688293457,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,6,55,True,0.20175347049176606,0.0,1466.454,cem,6,300,30,4,0.0,0.0,0.0,0,5.506221294403076,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,7,60,True,1.5573859616849188,0.0,1463.287,cem,6,300,30,4,0.0,0.0,0.0,0,6.0713372230529785,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,8,65,True,0.706549327757861,0.0,1464.902,cem,6,300,30,4,0.0,0.0,0.0,0,6.915469169616699,2,spread,8,none,0,0
+dino_wm_wall_replan2_delay4_comp_seed5_ep10,dino_wm_wall,wall,5,9,70,True,0.26734481752727635,0.0,1464.054,cem,6,300,30,4,0.0,0.0,0.0,0,4.7210187911987305,2,spread,8,none,0,0

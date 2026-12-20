@@ -1,0 +1,17 @@
+model,delay_steps,compensated,compensation,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,median_end_distance,median_end_distance_ci_low,median_end_distance_ci_high,success_rate_gain,success_rate_gain_ci_low,success_rate_gain_ci_high,median_end_distance_gain,median_end_distance_gain_ci_low,median_end_distance_gain_ci_high,gpu,gpu_differs_from_reference,run_id
+dino_wm_wall,0,False,none,10,10,1.0,1.0,1.0,0.6057,0.3113,1.0222,,,,,,,Tesla T4,,dino_wm_wall_replan2_seed5_ep10
+dino_wm_wall,0,True,none,10,10,1.0,1.0,1.0,0.6057,0.3113,1.0222,,,,,,,Tesla T4,,dino_wm_wall_replan2_seed5_ep10
+dino_wm_wall,1,False,none,10,9,0.9,0.7,1.0,1.6639,0.8399,2.8602,,,,,,,Tesla T4,,dino_wm_wall_replan2_delay1_seed5_ep10
+dino_wm_wall,1,True,spread,10,9,0.9,0.7,1.0,0.4986,0.285,0.7037,0.0,0.0,0.0,-1.1653,-2.4305,-0.1802,Tesla T4,False,dino_wm_wall_replan2_delay1_comp_seed5_ep10
+dino_wm_wall,2,False,none,10,7,0.7,0.4,1.0,3.3269,2.2658,5.7569,,,,,,,Tesla T4,,dino_wm_wall_replan2_delay2_seed5_ep10
+dino_wm_wall,2,True,spread,10,10,1.0,1.0,1.0,0.3778,0.3001,0.6889,0.3,0.0,0.6,-2.9491,-5.3878,-1.8283,Tesla T4,False,dino_wm_wall_replan2_delay2_comp_seed5_ep10
+dino_wm_wall,4,False,none,10,1,0.1,0.0,0.3,5.7237,4.848,13.2491,,,,,,,Tesla T4,,dino_wm_wall_replan2_delay4_seed5_ep10
+dino_wm_wall,4,True,spread,10,10,1.0,1.0,1.0,0.4702,0.2702,0.8046,0.9,0.7,1.0,-5.2535,-12.9804,-4.3699,Tesla T4,False,dino_wm_wall_replan2_delay4_comp_seed5_ep10
+jepa_wm_wall,0,False,none,10,10,1.0,1.0,1.0,0.3433,0.1045,0.8215,,,,,,,Tesla T4,,jepa_wm_wall_replan2_seed5_ep10
+jepa_wm_wall,0,True,none,10,10,1.0,1.0,1.0,0.3433,0.1045,0.8215,,,,,,,Tesla T4,,jepa_wm_wall_replan2_seed5_ep10
+jepa_wm_wall,1,False,none,10,10,1.0,1.0,1.0,0.9243,0.8033,3.3693,,,,,,,Tesla T4,,jepa_wm_wall_replan2_delay1_seed5_ep10
+jepa_wm_wall,1,True,spread,10,10,1.0,1.0,1.0,0.3157,0.2823,0.4771,0.0,0.0,0.0,-0.6086,-3.0536,-0.4116,Tesla T4,False,jepa_wm_wall_replan2_delay1_comp_seed5_ep10
+jepa_wm_wall,2,False,none,10,8,0.8,0.5,1.0,3.0308,1.8295,5.0992,,,,,,,Tesla T4,,jepa_wm_wall_replan2_delay2_seed5_ep10
+jepa_wm_wall,2,True,spread,10,10,1.0,1.0,1.0,0.4452,0.1595,0.9537,0.2,0.0,0.5,-2.5856,-4.4959,-1.0721,Tesla T4,False,jepa_wm_wall_replan2_delay2_comp_seed5_ep10
+jepa_wm_wall,4,False,none,10,1,0.1,0.0,0.3,6.1888,5.1853,7.8145,,,,,,,Tesla T4,,jepa_wm_wall_replan2_delay4_seed5_ep10
+jepa_wm_wall,4,True,spread,10,10,1.0,1.0,1.0,0.3368,0.2017,0.4359,0.9,0.7,1.0,-5.852,-7.4777,-4.8893,Tesla T4,False,jepa_wm_wall_replan2_delay4_comp_seed5_ep10

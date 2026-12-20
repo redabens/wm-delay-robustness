@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,0,25,True,0.22739778234587096,0.0,766.354,cem,6,300,30,1,0.0,0.0,0.0,0,2.4880645275115967,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,1,30,True,0.2833060021727486,0.0,768.578,cem,6,300,30,1,0.0,0.0,0.0,0,1.941118836402893,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,2,35,True,0.3094948054074468,0.0,769.137,cem,6,300,30,1,0.0,0.0,0.0,0,2.814042806625366,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,3,40,True,0.32191388565209,0.0,768.655,cem,6,300,30,1,0.0,0.0,0.0,0,1.9139833450317383,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,4,45,True,0.43194120990930207,0.0,767.923,cem,6,300,30,1,0.0,0.0,0.0,0,0.8390605449676514,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,5,50,True,0.30210814544963305,0.0,767.921,cem,6,300,30,1,0.0,0.0,0.0,0,1.2911978960037231,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,6,55,True,0.5221935779720808,0.0,768.374,cem,6,300,30,1,0.0,0.0,0.0,0,1.3734441995620728,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,7,60,True,2.353319389845922,0.0,768.772,cem,6,300,30,1,0.0,0.0,0.0,0,4.15748405456543,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,8,65,True,0.26242124739591743,0.0,768.865,cem,6,300,30,1,0.0,0.0,0.0,0,2.4700815677642822,2,spread,2,none,0,0
+jepa_wm_wall_replan2_delay1_comp_seed5_ep10,jepa_wm_wall,wall,5,9,70,True,0.43872460743053654,0.0,768.277,cem,6,300,30,1,0.0,0.0,0.0,0,2.665851354598999,2,spread,2,none,0,0
