@@ -1,0 +1,2 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+video_jepa_wm_wall_replan2_delay4_comp_seed1_ep4,jepa_wm_wall,wall,1,4,5,True,0.4543677866141022,0.0,749.661,cem,6,300,30,4,0.0,0.0,0.0,0,6.010702133178711,2,spread,8,none,0,0

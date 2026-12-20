@@ -4,7 +4,7 @@ Reads every ``<results>/*_drift_seed<S>_ep<N>/drift_summary.csv`` and writes ``f
 the planner L2 distance from the true present latent against the delay, divided by each model's scale (median
 distance between two random states, see ``src/wmdelay/drift.py``). Solid lines: the stale latent the planner
 starts from without correction; dashed lines: the latent predicted by rolling the model forward over the executed
-actions. Bars: 95% percentile bootstrap over episodes. It also prints the Markdown table used in the README.
+actions. Bars: 95% percentile bootstrap over episodes. It also prints the Markdown table used in docs/experiments.md.
 
 Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
 

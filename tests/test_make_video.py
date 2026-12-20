@@ -59,3 +59,18 @@ def test_make_video_writes_the_gif_and_reports_each_episode(tmp_path):
     assert "No delay: Reaches the goal (final distance 0.00)" in out.stdout
     assert "Delay of 4 steps: Misses the goal" in out.stdout
     assert "Delay of 4 steps + compensation: Reaches the goal (final distance 1.41)" in out.stdout
+
+
+def test_chart_reads_the_pooled_seeds_first(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("make_video", REPO_ROOT / "scripts/make_video.py")
+    mv = importlib.util.module_from_spec(spec)
+    sys.modules["make_video"] = mv  # dataclasses look the module up while the file runs
+    spec.loader.exec_module(mv)
+    header = "model,delay_steps,compensated,compensation,episodes,successes\n"
+    (tmp_path / "week5_compensation.csv").write_text(header + "jepa_wm_wall,4,False,none,10,1\n")
+    assert mv.compensation_rows(tmp_path, "JEPA-WM")[False] == [(4, 1, 10)]
+    (tmp_path / "week5_compensation_seed1_5.csv").write_text(header + "jepa_wm_wall,4,False,none,20,2\n")
+    assert mv.compensation_rows(tmp_path, "JEPA-WM")[False] == [(4, 2, 20)]
+    assert mv.compensation_rows(tmp_path / "missing", "JEPA-WM") == {False: [], True: []}
