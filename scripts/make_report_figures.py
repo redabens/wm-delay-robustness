@@ -5,9 +5,11 @@
 - ``report/figures/fig2_drift_compensation.pdf``: latent drift of the stale and the rolled-forward state against
   the delay, and success rate against the delay without and with delay compensation.
 
-Inputs: ``results/week3_summary.csv``, ``results/pointmaze_summary.csv``, ``results/week5_compensation.csv`` (all
-written by ``scripts/make_figures.py``) and ``results/*_drift_seed1_ep10/drift_summary.csv``
-(``scripts/measure_drift.py``). Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
+Inputs: ``results/week3_summary.csv`` (seed 1: noise sweep, DreamerV3), ``results/week3_summary_seed1_5.csv`` and
+``results/week5_compensation_seed1_5.csv`` (DINO-WM and JEPA-WM delay runs, seeds 1 and 5 pooled),
+``results/pointmaze_summary.csv`` (all written by ``scripts/make_figures.py``) and
+``results/*_drift_seed1_ep10/drift_summary.csv`` (``scripts/measure_drift.py``). Runs on CPU; needs matplotlib
+(``pip install -e ".[analysis]"``).
 
 Example:
     python scripts/make_report_figures.py
@@ -28,6 +30,8 @@ MARKERS = {"dino": "o", "jepa": "s", "dreamer": "^"}
 LABELS = {"dino": "DINO-WM", "jepa": "JEPA-WM", "dreamer": "DreamerV3"}
 MODEL_KEYS = {"dino_wm_wall": "dino", "jepa_wm_wall": "jepa", "dreamerv3_wall": "dreamer"}
 DRIFT_RUNS = {"dino": "dino_wm_wall_drift_seed1_ep10", "jepa": "jepa_wm_wall_drift_seed1_ep10"}
+POOLED = "seed1_5"  # suffix of the summaries with seeds 1 and 5 pooled
+POOLED_MODELS = ("dino", "jepa")  # the models run with both seeds
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 WIDTH = 6.75  # inches, the text width of report/report.tex
 PDF_METADATA = {"CreationDate": None}  # no date in the file: the same data gives the same bytes
@@ -81,11 +85,13 @@ def plot_line(ax, x, y, err, model, *, dashed=False, hollow=False, label=None, o
 
 def fig1(results: Path, out: Path, plt) -> None:
     wall = read_csv(results / "week3_summary.csv")
+    pooled = read_csv(results / f"week3_summary_{POOLED}.csv")
     pm = read_csv(results / "pointmaze_summary.csv")
     fig, (ax_d, ax_n) = plt.subplots(1, 2, figsize=(WIDTH, 2.25), sharey=True, gridspec_kw={"width_ratios": [1.35, 1]})
     offsets = {"dino": -0.06, "jepa": 0.0, "dreamer": 0.06}
     for name, m in MODEL_KEYS.items():
-        rows = [r for r in wall if r["model"] == name and float(r["pixel_noise_std"] or 0) == 0]
+        delay_rows = pooled if m in POOLED_MODELS else wall
+        rows = [r for r in delay_rows if r["model"] == name and float(r["pixel_noise_std"] or 0) == 0]
         if rows:
             x, y, e = series(rows, "delay_steps", "success_rate", "success_rate_ci_low", "success_rate_ci_high")
             plot_line(ax_d, x, y, e, m, label=f"{LABELS[m]}, Wall", offset=offsets[m])
@@ -125,7 +131,7 @@ def fig2(results: Path, out: Path, plt) -> None:
     ax_l.set_ylim(bottom=0)
     ax_l.set_title("(a) Why: the start state drifts", loc="left", fontsize=9, color=TEXT)
 
-    comp = read_csv(results / "week5_compensation.csv")
+    comp = read_csv(results / f"week5_compensation_{POOLED}.csv")
     for name, m in MODEL_KEYS.items():
         off = -0.06 if m == "dino" else 0.06
         plain = [r for r in comp if r["model"] == name and r["compensated"] == "False"]
