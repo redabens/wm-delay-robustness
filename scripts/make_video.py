@@ -5,7 +5,8 @@ the delay compensation (``run_baseline.py --delay-compensation``). Each panel re
 ``run_baseline.py --save-trajectory`` writes (``src/wmdelay/trajectory.py``): the wall and its door, the goal and
 its success radius, the true dot and its path, and a hollow "ghost" where the planner sees the dot (the delayed
 observation). Captions are fixed text; every number on screen (final distances, success counts) is read from the
-run folders and from ``results/week5_compensation.csv`` (the success-against-delay chart of the last card).
+run folders and from ``results/week5_compensation_seed1_5.csv`` (seeds 1 and 5 pooled; the seed-1
+``week5_compensation.csv`` if it is missing), for the success-against-delay chart of the last card.
 
 Outputs (``--out``, default ``media/``):
 
@@ -168,11 +169,18 @@ def legend(fig, artist: PanelArtist, fontsize: float, y: float) -> None:
 # Video
 
 
+COMPENSATION_TABLES = ("week5_compensation_seed1_5.csv", "week5_compensation.csv")  # pooled seeds first
+
+
 def compensation_rows(results: Path, model_label: str) -> dict[bool, list[tuple[int, int, int]]]:
-    """(delay, successes, episodes) without (False) and with (True) compensation, from week5_compensation.csv."""
-    path = results / "week5_compensation.csv"
+    """(delay, successes, episodes) without (False) and with (True) compensation, from the week-5 table.
+
+    Reads ``week5_compensation_seed1_5.csv`` (seeds 1 and 5 pooled, as in the report) when it exists, else the seed-1
+    ``week5_compensation.csv``.
+    """
+    path = next((results / name for name in COMPENSATION_TABLES if (results / name).is_file()), None)
     rows: dict[bool, list[tuple[int, int, int]]] = {False: [], True: []}
-    if not path.is_file():
+    if path is None:
         return rows
     with open(path, newline="") as f:
         for row in csv.DictReader(f):

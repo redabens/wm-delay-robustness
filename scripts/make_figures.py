@@ -20,7 +20,8 @@ Reads every finished run (``summary.json`` with ``"complete": true`` and ``episo
   overwritten. Several seeds are pooled: each point holds the episodes of every seed (20 with two seeds of 10),
   and only settings run with every seed are kept (see ``wmdelay.sweep.pool_seeds``).
 
-It also prints the Markdown table used in the README. Runs on CPU; needs matplotlib (``pip install -e ".[analysis]"``).
+It also prints the Markdown tables used in docs/experiments.md. Runs on CPU; needs matplotlib
+(``pip install -e ".[analysis]"``).
 
 Example:
     python scripts/make_figures.py --results results --figures figures

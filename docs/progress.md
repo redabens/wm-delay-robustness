@@ -4,7 +4,7 @@ This file records what has been run so far, with the exact code, settings and nu
 stored (git or Google Drive). It is written to be turned into the Method, Results and Limitations sections of the
 final 4-page report. Update it after every run or merged PR (see [How to update](#how-to-update-this-file)).
 
-Last updated: 2026-12-20 (report at two seeds, after PR #60; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
+Last updated: 2026-12-20 (week-6 video and final README, after PR #61; Drive listed on 2026-12-15 at 22:50 UTC). All times are UTC.
 
 ## Contents
 
@@ -74,7 +74,9 @@ Last updated: 2026-12-20 (report at two seeds, after PR #60; Drive listed on 202
 | 2026-12-19 | Kaggle `week5-seed5-delay-compensation` v2 | Quota reset at 00:00 UTC on Saturday (not a week later). v1 output as input: `RESUME_FROM` found it, finished runs exited at once, the stopped runs resumed after 4 and 2 episodes; 9 of the 14 runs were complete when it stopped at the 11.5 h cap (DINO-WM delay 2 compensated and delay 1 plain stopped after 8 and 4 episodes, 3 runs not started) | code `0c1dae1` |
 | 2026-12-19/20 | Kaggle `week5-seed5-delay-compensation` v3 | v2 output as input; the last 5 runs, "all runs finished" at 04:13 UTC; 18.0 GPU hours used this week in all | code `0c1dae1` |
 | 2026-12-20 | [#60](https://github.com/redabens/wm-delay-robustness/pull/60) | Seed-5 results in git (14 run folders), `_seed5` and `_seed1_5` tables and figures | `3f11cce` |
-| 2026-12-20 | this PR | Report at two seeds (issue #28): delay and compensation of DINO-WM and JEPA-WM on Wall from the `_seed1_5` tables (20 episodes), noise, surprise, PointMaze and DreamerV3 still seed 1; PointMaze compensation cited; still 4 pages + references | - |
+| 2026-12-20 | [#61](https://github.com/redabens/wm-delay-robustness/pull/61) | Report at two seeds (issue #28): delay and compensation of DINO-WM and JEPA-WM on Wall from the `_seed1_5` tables (20 episodes), noise, surprise, PointMaze and DreamerV3 still seed 1; PointMaze compensation cited; still 4 pages + references | `d940607` |
+| 2026-12-20 | Colab Pro `week6_video_episodes` | JEPA-WM, Wall episode 4 replayed without delay, with a 4-step delay and with the compensation (T4, `USE_DRIVE = False`, about 40 min, main `3f11cce`); the check cell found the three replays identical to the seed-1 runs (final distance 0.029, 9.511, 0.454) | code `3f11cce` |
+| 2026-12-20 | this PR | Week-6 video and final README (issues #29, #27): `media/demo.mp4` and `media/demo.gif` redrawn from the three Colab run folders (`results/video_*`) so that the last card's chart uses the pooled seeds 1 and 5 (`make_video.py` now prefers `week5_compensation_seed1_5.csv`); README rewritten as a summary at two seeds, the weekly details moved to `docs/experiments.md` | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -268,7 +270,7 @@ figure `figures/latent_drift_vs_delay.png`.
 | DINO-WM stale → rolled forward | 0.089 → 0.024 | 0.136 → 0.026 | 0.201 → 0.032 | 0.257 → 0.046 |
 | JEPA-WM stale → rolled forward | 0.090 → 0.020 | 0.134 → 0.023 | 0.191 → 0.032 | 0.249 → 0.037 |
 
-Distances divided by each model's scale (1 = an unrelated state); 95% intervals in the README. Delay 0 gives 0 for
+Distances divided by each model's scale (1 = an unrelated state); 95% intervals in `docs/experiments.md`. Delay 0 gives 0 for
 both. Findings to report: the stale latent drifts away with the delay at the same rate for both models; rolling it
 forward over the executed actions removes 73 to 85% of the drift, which explains why the week-5 compensation
 restores delay 4.
