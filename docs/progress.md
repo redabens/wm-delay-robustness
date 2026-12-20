@@ -77,6 +77,7 @@ Last updated: 2026-12-20 (week-6 video and final README, after PR #61; Drive lis
 | 2026-12-20 | [#61](https://github.com/redabens/wm-delay-robustness/pull/61) | Report at two seeds (issue #28): delay and compensation of DINO-WM and JEPA-WM on Wall from the `_seed1_5` tables (20 episodes), noise, surprise, PointMaze and DreamerV3 still seed 1; PointMaze compensation cited; still 4 pages + references | `d940607` |
 | 2026-12-20 | Colab Pro `week6_video_episodes` | JEPA-WM, Wall episode 4 replayed without delay, with a 4-step delay and with the compensation (T4, `USE_DRIVE = False`, about 40 min, main `3f11cce`); the check cell found the three replays identical to the seed-1 runs (final distance 0.029, 9.511, 0.454) | code `3f11cce` |
 | 2026-12-20 | this PR | Week-6 video and final README (issues #29, #27): `media/demo.mp4` and `media/demo.gif` redrawn from the three Colab run folders (`results/video_*`) so that the last card's chart uses the pooled seeds 1 and 5 (`make_video.py` now prefers `week5_compensation_seed1_5.csv`); README rewritten as a summary at two seeds, the weekly details moved to `docs/experiments.md` | - |
+| 2026-12-20 | this PR | Bonus Push-T (issues #31, #32), code only: Push-T configs for JEPA-WM and DINO-WM, loading of the validation trajectories in `run_baseline.py`, `run_diffusion_pusht.py` for the LeRobot diffusion policy behind the same observation channel, `bonus_pusht.ipynb` with a feasibility mode. Nothing run on a GPU yet; the diffusion script was run on a CPU with an untrained policy only | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -449,6 +450,7 @@ Findings to report:
 | Week 5b on Colab Pro (the author's existing subscription, no extra purchase), one notebook copy per model | Kaggle's weekly GPU quota went to week 5; Colab Pro gives one GPU session at a time, so DINO-WM then JEPA-WM | thread "Tester les corrections du retard", 2026-12-17 |
 | Second seed for week 5 = seed 5, compensation only (14 runs: delays 0, 1, 2, 4 plain and 1, 2, 4 compensated, DINO-WM and JEPA-WM); week 5b not repeated | All week-5 results come from one set of 10 episodes. Episode `i` of seed `s` uses environment seed `s² + i·s`, so seed 2 would replay 4 of the 10 seed-1 episodes and seed 3 one; seed 5 shares none with seed 1 or with the validation seed 101. The seed-1 plain runs cannot be paired with other episodes, hence the plain runs. Week 5b showed no gain for a reason that holds by construction, and repeating it would cost about 23 more GPU hours | thread "Lancer une 2e graine", 2026-12-18 |
 | Second seed split between Kaggle and Colab Pro: one capped Kaggle version now (5 h 32 of quota left this week: delay 4 first), DINO-WM delay 4 compensated and delay 0 on Colab Pro if compute units remain, the rest on Kaggle after the weekly reset | 14 runs take about 40 GPU hours (about 20 h of a 2 x T4 session), more than the quota left this week; all on T4, like seed 1. In the end all 14 runs ran on Kaggle (three versions): the quota was reset at 00:00 UTC on 2026-12-19, so Colab was not needed. | same thread |
+| Push-T bonus: JEPA-WM and the LeRobot diffusion policy each on its own task, compared through the change of success with the delay (0, 1, 2, 4 steps; 10 and 50 episodes, seed 1); DINO-WM only on Colab, as an extra | The diffusion policy takes no goal image, so it cannot play the world model's goal-reaching episodes; planning the full 300-step task with the world model means 10 times more steps per episode and is outside what it was evaluated on. JEPA-WM is the faster model (about 13 against 22 min per episode on Wall), and about 12 h of Kaggle quota are left until 2026-12-26 | thread "Planifier les bonus Push-T", 2026-12-20 |
 
 ## 5. Bugs and caveats found along the way
 
@@ -616,6 +618,13 @@ remain possible.
 - Paired with the plain `replan2` runs at the same setting (W2, W3); `plan_calls` per episode measures the cost (3 without surprise).
 - Notebook: [`notebooks/week5b_replan_on_surprise.ipynb`](../notebooks/week5b_replan_on_surprise.ipynb), run on Colab Pro (one T4) instead of Kaggle: DINO-WM from 2026-12-16 23:10 to about 12:00 UTC the next day, JEPA-WM on 2026-12-17 from about 13:30 to 20:53 UTC.
 - Expected limits: the check compares the latest observation, which is `K` steps old under delay `K` (at delay 4 it shows only 1 step of the plan's first action); pixel noise also raises the distance and may cause plans that are not needed; 5 calibration episodes give 15 distances per model, so the threshold is coarse.
+
+### Bonus: Push-T (approved 2026-12-20, code in this PR)
+
+- Step 1, feasibility (`bonus_pusht.ipynb`, `FEASIBILITY = True`, about 1 h of Kaggle): dataset download and size, 2 clean JEPA-WM episodes, 5 clean diffusion episodes. Go on only if both pipelines run and a world-model episode takes 20 min or less; otherwise the bonus is dropped and the issues are closed with that reason.
+- Step 2, runs (one Kaggle T4 x2 session, 6 to 7 h expected): JEPA-WM at delays 0, 1, 2, 4 and delay 4 with compensation (10 episodes, about 11 GPU hours), diffusion policy at delays 0, 1, 2, 4 (50 episodes each).
+- Extra, on Colab: the same five world-model runs with DINO-WM (`MODELS = ["dino_wm"]`, `RUN_DIFFUSION = False`), about 18 h on one T4.
+- Step 3, analysis (no GPU): results in git, a two-panel figure of success against delay with bootstrap intervals, a results section in `experiments.md`, a paragraph in the README. The report is not changed.
 
 ## 8. Limitations to state in the report
 

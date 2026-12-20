@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build a Python 3.10 environment with facebookresearch/jepa-wms (Wall; PointMaze with WITH_POINTMAZE=1) and this repo.
+# Build a Python 3.10 environment with facebookresearch/jepa-wms (Wall; PointMaze with WITH_POINTMAZE=1; Push-T with
+# WITH_PUSHT=1) and this repo.
 # Works on Google Colab and Kaggle (GPU runtime, internet on). Takes about 5 minutes.
 #
 # Usage: bash scripts/setup_env.sh [WORK_DIR]
@@ -13,6 +14,10 @@
 # rendering on the CPU with OSMesa), D4RL (pinned commit, without its dependencies) and the system OpenGL headers
 # (apt). mujoco-py needs NumPy < 2, so the whole environment is then resolved with envs/constraints-pointmaze.txt.
 # Needs root for apt (true on Colab and Kaggle).
+#
+# WITH_PUSHT=1 also installs what jepa-wms' Push-T environment needs (pymunk, shapely: envs/requirements-pusht.txt).
+# The Push-T start and goal states come from its dataset, downloaded separately:
+#   $PY jepa-wms/src/scripts/download_data.py --dataset pusht   (into $JEPAWM_DSET/pusht_noise)
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,6 +28,7 @@ DREAMERV3_COMMIT="6ef8646d807cd10ce0c88e10a7e943211e7fc44c"
 DREAMERV3_DIR="$WORK_DIR/dreamerv3-torch"
 VENV="$WORK_DIR/.venv-jepa"
 WITH_POINTMAZE="${WITH_POINTMAZE:-0}"
+WITH_PUSHT="${WITH_PUSHT:-0}"
 D4RL_COMMIT="89141a689b0353b0dac3da5cba60da4b1b16254d"
 MUJOCO_DIR="$WORK_DIR/.mujoco/mujoco210"
 
@@ -100,6 +106,11 @@ import mujoco_py  # noqa: E402
 
 print("mujoco-py", mujoco_py.__version__, "built")
 PY
+fi
+
+if [ "$WITH_PUSHT" = "1" ]; then
+  echo "==> Push-T: pymunk, shapely"
+  uv pip install --python "$VENV/bin/python" --quiet -r "$REPO_DIR/envs/requirements-pusht.txt" "${CONSTRAINTS[@]}"
 fi
 
 "$VENV/bin/python" - <<'PY'

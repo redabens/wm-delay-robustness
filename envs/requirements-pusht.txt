@@ -1,0 +1,4 @@
+# Extra packages for jepa-wms' Push-T environment (installed by setup_env.sh with WITH_PUSHT=1).
+# pymunk is pinned as in jepa-wms' pyproject.toml: the environment uses the collision-handler API that pymunk 7 removed.
+pymunk==6.8.0
+shapely

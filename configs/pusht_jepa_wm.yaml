@@ -1,0 +1,14 @@
+# Bonus (issues #31, #32): pretrained JEPA-WM planning on Push-T with CEM. Same planner as the Wall configs
+# (horizon 6, 300 samples, 30 iterations, L2 objective with proprio weight 0.1). An episode starts from a state of a
+# validation trajectory and its goal is the state 30 simulator steps later (6 planned actions x 5 steps, 3 s); it
+# succeeds when the T ends within 20 px and 20 degrees of the goal pose.
+# Needs the Push-T extras and data: WITH_PUSHT=1 bash scripts/setup_env.sh, then jepa-wms'
+# src/scripts/download_data.py --dataset pusht (start and goal states come from its validation split).
+# Paths in `upstream_config` are relative to the jepa-wms checkout.
+model_name: jepa_wm_pusht
+env: pusht
+upstream_config: configs/evals/simu_env_planning/pt/jepa-wm/pt_L2_cem_sourcedset_H6_nas6_ctxt2_r224_alpha0.1_ep96_decode.yaml
+seed: 1
+episodes: 10
+# Extra dotted-key overrides applied on top of the upstream config (optional).
+overrides: {}

@@ -18,6 +18,7 @@ the summary, the [report](../report/report.pdf) the write-up, and [`progress.md`
 | 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results). On PointMaze (DINO-WM, [#25](https://github.com/redabens/wm-delay-robustness/issues/25)): delay 4 from 5 to 9/10, delay 2 from 9 to 10/10, see [PointMaze](#pointmaze-with-compensation); a second seed (seed 5) confirms it: delay 4 from 1 to 10/10 for both models, see [second seed](#week-5-results-second-seed) |
 | 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | done, no measurable gain: under delay 4 the check rarely fires (1 and 2/10 vs 3 and 1/10 without it); under pixel noise 75 it fires at every check, which amounts to replanning every action (7 and 10/10 vs 6 and 8/10), see [week-5b results](#week-5b-results) |
 | 6 | Deliverables: 4-page report, 1-minute video, final README | done: [report](../report/report.pdf) (numbers generated from `results/`, delay and compensation at two seeds), [video](../media/demo.mp4) (JEPA-WM, Wall episode 4 replayed without delay, with a 4-step delay and with the compensation; the three replays reproduce the seed-1 runs: final distance 0.03, 9.51 and 0.45, runs in `results/video_*`) |
+| Bonus | Push-T: JEPA-WM (and DINO-WM) against the LeRobot diffusion policy under the same delays ([#31](https://github.com/redabens/wm-delay-robustness/issues/31), [#32](https://github.com/redabens/wm-delay-robustness/issues/32)) | code ready, no run yet: see [Bonus: Push-T](#bonus-push-t) |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -554,6 +555,58 @@ Calibration (5 clean validation episodes, 15 distances per model): DINO-WM media
   planning cost) rather than surprise detection. It gains one and two episodes, within noise.
 - Not tested: a threshold calibrated under noise, the check combined with the delay compensation, and paired
   bootstrap intervals for these runs.
+
+## Bonus: Push-T
+
+Code only so far: nothing below has been run on a GPU yet. The first step is the feasibility check of
+[`notebooks/bonus_pusht.ipynb`](../notebooks/bonus_pusht.ipynb) (`FEASIBILITY = True`).
+
+**Question.** Does a policy that maps observations to actions directly suffer from a delay as much as a world model
+that plans? Issue #32 compares a world model with the
+[LeRobot diffusion policy](https://huggingface.co/lerobot/diffusion_pusht) on Push-T, with the same delays.
+
+**Two tasks, one delay.** The two methods cannot play the same episodes:
+
+| | World model (JEPA-WM, DINO-WM) | Diffusion policy |
+|---|---|---|
+| Script | `scripts/run_baseline.py --config configs/pusht_jepa_wm.yaml` | `scripts/run_diffusion_pusht.py` |
+| Simulator | jepa-wms' Push-T (pymunk, 10 Hz) | `gym-pusht` (pymunk, 10 Hz) |
+| Task | reach the state 30 steps later in a validation trajectory, given as a goal image | push the T onto the fixed target, no goal input |
+| Episode | 30 simulator steps, replanning every 2 actions (10 steps) | at most 300 steps, 8 actions executed per prediction |
+| Success | T within 20 px and 20 degrees of the goal pose at the end | overlap with the target above 95% at any step |
+| Episodes | 10 per delay, seed 1 | 50 per delay, seed 1 |
+
+So the comparison is the change of each method's success rate with the delay, not the absolute rates. The delay is
+the same quantity for both: `--obs-delay k` delivers the observation (image and proprioception) of `k` simulator
+steps earlier, through the same `ObservationChannel`, and one simulator step is 0.1 s in both simulators. Delays:
+0, 1, 2 and 4 steps, as on Wall. Episode `i` of seed `s` uses the environment seed `s² + i·s` in both scripts.
+
+**World model.** Same planner and settings as on Wall. Push-T takes its start and goal states from the validation
+trajectories of the Push-T dataset (`goal_source: dset`), so the dataset must be downloaded
+(`jepa-wms/src/scripts/download_data.py --dataset pusht`, into `$JEPAWM_DSET/pusht_noise`); `run_baseline.py` loads
+the validation split only. The compensation (`--delay-compensation spread`) is run at delay 4.
+
+**Diffusion policy.** Released weights, inference only, through LeRobot's own observation and normalization
+pipeline; only the observations are delayed. It keeps its 2-observation input and its 16-action predictions, of
+which 8 are executed before the next prediction, so part of every action chunk is executed open-loop even without
+delay. It runs in its own environment (`scripts/setup_diffusion_env.sh`, Python 3.12, `lerobot` 0.7.1), because
+jepa-wms needs Python 3.10.
+
+```bash
+# world model (jepa-wms environment with the Push-T extras, and the Push-T data)
+WITH_PUSHT=1 bash wm-delay-robustness/scripts/setup_env.sh && source jepa_env.sh
+$PY jepa-wms/src/scripts/download_data.py --dataset pusht
+$PY wm-delay-robustness/scripts/run_baseline.py --config wm-delay-robustness/configs/pusht_jepa_wm.yaml \
+    --seed 1 --episodes 10 --replan-every 2 --obs-delay 4 --resume
+# diffusion policy (its own environment)
+bash wm-delay-robustness/scripts/setup_diffusion_env.sh
+.venv-lerobot/bin/python wm-delay-robustness/scripts/run_diffusion_pusht.py --seed 1 --episodes 50 --obs-delay 4 --resume
+```
+
+**Not verified yet** (the feasibility check is there for this): the size of the Push-T dataset on the Kaggle disk;
+the loading of the released diffusion weights with `lerobot` 0.7.1 (only an untrained policy was run, on a CPU,
+with `--random-init`); the CUDA build of the torch version that `lerobot` installs on a Kaggle T4; the time per
+episode of both methods; the compensation on Push-T, whose action blocks it has only seen on Wall and PointMaze.
 
 ## Running from a shell
 
