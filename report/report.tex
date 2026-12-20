@@ -49,8 +49,8 @@ the planning success of two such models, \dino{} and \jepa{}, degrades when thei
 few simulator steps or corrupted by pixel noise, with a reconstruction-based DreamerV3 trained under the same
 protocol as a reference, on the Wall and PointMaze navigation tasks. A 4-step delay costs far more than strong
 pixel noise: on Wall, success falls from \R{dino-d0-succ} to \R{dino-d4-succ} (\dino) and from \R{jepa-d0-succ} to
-\R{jepa-d4-succ} (\jepa), while noise of $\sigma=75$ costs at most two episodes. The cause is a stale starting
-latent, which drifts from the present roughly like the square root of the delay. Rolling the model forward over the
+\R{jepa-d4-succ} (\jepa) over two seeds, while noise of $\sigma=75$ costs at most two episodes of ten. The cause is a
+stale starting latent, which drifts from the present roughly like the square root of the delay. Rolling the model forward over the
 actions sent since the observation, before planning, removes \R{dino-drift4-red} of that drift and brings delay 4 back
 to \R{dino-c4-succ} and \R{jepa-c4-succ}, with no retraining. Replanning when the prediction and the received image
 disagree brings no measurable gain. All runs fit on a free or consumer GPU; code, results and this report's numbers
@@ -111,11 +111,11 @@ planner, at step $t$, the image and proprio of step $\max(t-K, 0)$; pixel noise 
 deviation $\sigma$ on the 0..255 scale (\,$\sigma=25$ and $75$ are close to ImageNet-C severities 2 and 4--5
 \citep{hendrycks2019imagenetc}). The goal image is clean and success is measured on the true state.
 
-\paragraph{Protocol and statistics.} Each setting is run on the same 10 episodes (run seed 1; every episode reseeds all
-generators, so results do not depend on run order). Delay and noise are varied separately. We report the success rate
-with a 95\% percentile bootstrap interval over episodes \citep{efron1993bootstrap} (10{,}000 resamples), and the
-difference with a reference run by a \emph{paired} bootstrap over the same episodes. With 10 episodes these intervals
-are wide: one episode is 0.1. All runs used NVIDIA T4 GPUs (Colab or Kaggle).
+\paragraph{Protocol and statistics.} A run seed fixes 10 episodes (every episode reseeds all generators, so results do
+not depend on run order). The delay and compensation runs of \dino{} and \jepa{} on Wall use two run seeds (1 and 5),
+pooled into 20 episodes; the noise, surprise, PointMaze and DreamerV3 runs use seed 1 only. We report the success rate with a 95\% percentile bootstrap interval over episodes
+\citep{efron1993bootstrap} (10{,}000 resamples), and the difference with a reference run by a \emph{paired} bootstrap
+over the same episodes; one episode counts for 0.1 out of 10 and half as much out of 20. All runs used NVIDIA T4 GPUs (Colab or Kaggle).
 
 \section{Results}
 
@@ -125,8 +125,9 @@ are wide: one episode is 0.1. All runs used NVIDIA T4 GPUs (Colab or Kaggle).
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig1_delay_noise.pdf}
-  \caption{Success rate against (a) observation delay and (b) pixel noise, replanning every 2 actions, 10 episodes per
-  point, 95\% bootstrap intervals over episodes (points shifted slightly for legibility). Seed 1.}
+  \caption{Success rate against (a) observation delay and (b) pixel noise, replanning every 2 actions, 95\% bootstrap
+  intervals over episodes (points shifted slightly for legibility). \dino{} and \jepa{} in (a), on Wall: seeds 1 and 5,
+  20 episodes per point; other points: seed 1, 10 episodes.}
   \label{fig:delay}
 \end{figure}
 
@@ -134,7 +135,8 @@ are wide: one episode is 0.1. All runs used NVIDIA T4 GPUs (Colab or Kaggle).
   \centering
   \small
   \caption{Wall, each model against its clean run. Success [95\% CI], paired difference with the clean run [95\% CI],
-  and median final distance to the goal [95\% CI] (success below 4.5). Seed 1, 10 episodes per row.}
+  and median final distance to the goal [95\% CI] (success below 4.5). Delay rows of \dino{} and \jepa{}: seeds 1 and 5;
+  noise rows and DreamerV3: seed 1, against the seed-1 clean run (\R{dino-d0s1-succ} and \R{jepa-d0s1-succ}).}
   \label{tab:wall}
   \begin{tabular}{llccc}
     \toprule
@@ -144,18 +146,19 @@ are wide: one episode is 0.1. All runs used NVIDIA T4 GPUs (Colab or Kaggle).
   \end{tabular}
 \end{table}
 
-Figure~\ref{fig:delay} and Table~\ref{tab:wall} show the main result. A delay of one simulator step changes nothing:
-both models succeed on exactly the same episodes as without delay. From two steps on, success falls, and a 4-step
+Figure~\ref{fig:delay} and Table~\ref{tab:wall} show the main result. A delay of one simulator step changes almost
+nothing (paired difference \R{dino-d1-diff} and \R{jepa-d1-diff}). From two steps on, success falls, and a 4-step
 delay takes \dino{} from \R{dino-d0-succ} to \R{dino-d4-succ} (paired difference \R{dino-d4-diff}
 \R{dino-d4-diffci}) and \jepa{} from \R{jepa-d0-succ} to \R{jepa-d4-succ} (\R{jepa-d4-diff} \R{jepa-d4-diffci}).
 The failures are near misses: the median final distance grows steadily with the delay (\dino{}: \R{dino-d0-med},
 \R{dino-d1-med}, \R{dino-d2-med}, \R{dino-d4-med}) and at delay 4 crosses the 4.5 success radius. \jepa{} is the better
-planner when clean (median \R{jepa-d0-med}) but degrades faster; with one seed and no paired test between the two
+planner when clean (median \R{jepa-d0-med}) but loses slightly more at delay 4; without a paired test between the two
 models, this crossing is a hint rather than a result.
 
-Pixel noise is much milder. At $\sigma=75$ success falls by at most two episodes (\dino{} \R{dino-n75-succ}, \jepa{} \R{jepa-n75-succ}), with intervals that include zero; the agent still
-reaches the goal, less precisely (\jepa{} median distance \R{jepa-d0-med}, \R{jepa-n25-med}, \R{jepa-n75-med}). On Wall
-the proprio input stays clean under pixel noise, which may explain part of this robustness.
+Pixel noise is much milder. At $\sigma=75$ success falls by at most two episodes (seed 1: \dino{} \R{dino-d0s1-succ}
+to \R{dino-n75-succ}, \jepa{} \R{jepa-d0s1-succ} to \R{jepa-n75-succ}), with intervals that include zero; the agent
+still reaches the goal, less precisely (\jepa{} median distance \R{jepa-d0s1-med}, \R{jepa-n25-med},
+\R{jepa-n75-med}). On Wall the proprio input stays clean under pixel noise, which may explain part of this robustness.
 
 The delay effect is not specific to Wall. On PointMaze, \dino{} succeeds on \R{pm-d0-succ} episodes without delay,
 \R{pm-d1-succ} and \R{pm-d2-succ} at delays 1 and 2, and \R{pm-d4-succ} at delay 4 (\R{pm-d4-diff} \R{pm-d4-diffci}),
@@ -170,8 +173,8 @@ the same pattern as on Wall.
   \caption{(a) Distance, in each model's latent space, between the true present latent and the latent the planner
   starts from: the stale encoding of a $K$-step-old frame (dashed) or that encoding rolled forward over the $K$ executed
   actions (solid). Normalised by the median distance between unrelated states; mean over 10 Wall episodes with random
-  actions, 95\% interval over episodes. (b) Success on Wall without (dashed) and with (solid) delay compensation.
-  Seed 1.}
+  actions, 95\% interval over episodes. (b) Success on Wall without (dashed) and with (solid) delay compensation,
+  seeds 1 and 5, 20 episodes per point.}
   \label{fig:fix}
 \end{figure}
 
@@ -194,9 +197,9 @@ stale frame describes the present, which suggests the fix below.
 \begin{table}[t]
   \centering
   \small
-  \caption{Corrections on Wall, each paired with the plain run at the same setting (same 10 episodes). Compensation:
-  paired gain in success [95\% CI] and median final distance, plain $\to$ corrected. Surprise: plans per episode
-  (3 without the check) and checks that triggered a replan. Seed 1.}
+  \caption{Corrections on Wall, each paired with the plain run at the same setting and episodes. Compensation (seeds 1
+  and 5, 20 episodes): paired gain in success [95\% CI] and median final distance, plain $\to$ corrected. Surprise
+  (seed 1, 10 episodes): plans per episode (3 without the check) and checks that triggered a replan.}
   \label{tab:fixes}
   \begin{tabular}{lllcccc}
     \toprule
@@ -212,18 +215,18 @@ uses; a delay shorter than one model step completes the last block of 5 simulato
 starts CEM from the predicted present instead of the stale latent. Nothing is retrained and the planner is unchanged.
 This brings delay 4 from \R{dino-d4-succ} to \R{dino-c4-succ} for \dino{} (paired gain \R{dino-c4-gain}
 \R{dino-c4-gainci}) and from \R{jepa-d4-succ} to \R{jepa-c4-succ} for \jepa{} (\R{jepa-c4-gain} \R{jepa-c4-gainci}),
-and delay 2 from \R{jepa-d2-succ} to \R{jepa-c2-succ} for \jepa{} (Table~\ref{tab:fixes}, Fig.~\ref{fig:fix}b). The
-median final distance returns to the no-delay level at every delay (\R{dino-c4-med} and \R{jepa-c4-med} at delay 4).
-The remaining failures are mostly the episodes that also fail without delay. Delay 1 had nothing to recover. The
-compensation costs a few model steps per plan and no extra plans.
+and delay 2 from \R{dino-d2-succ} to \R{dino-c2-succ} and from \R{jepa-d2-succ} to \R{jepa-c2-succ}; the four paired
+intervals exclude zero (Table~\ref{tab:fixes}, Fig.~\ref{fig:fix}b). The median final distance returns to the
+no-delay level at every delay (\R{dino-c4-med} and \R{jepa-c4-med} at delay 4). Delay 1 had nothing to recover. On PointMaze (seed 1), the same compensation
+brings \dino{} at delay 4 from \R{pm-d4-succ} to \R{pm-c4-succ} (\R{pm-c4-gain} \R{pm-c4-gainci}). The compensation
+costs a few model steps per plan and no extra plans.
 
 \paragraph{Replanning on surprise.} A natural alternative is to replan early when the world model is surprised: the
 agent compares the prediction for the step of the frame it just received with that frame's encoding, and replans
 when their distance exceeds the 75th percentile measured on 5 clean validation episodes. It brings no gain
 (Table~\ref{tab:fixes}). Under delay the check compares the prediction and the frame of the \emph{same} past step, so a
 correct but stale frame is not a surprise, by construction, and the extra plans start from the same stale latent.
-Under pixel noise it fires at every check: the agent then replans after every action, twice the planning cost, for a
-gain of one and two episodes that stays within noise. Delay has to be caught up, not detected.
+Under pixel noise it fires at every check, doubling the planning cost for a gain within noise. Delay has to be caught up, not detected.
 
 \subsection{The DreamerV3 reference is weak}
 \label{sec:dreamer}
@@ -232,16 +235,15 @@ Trained offline on the Wall dataset with default settings, DreamerV3 plans poorl
 (median distance \R{dreamer-d0-med}), so its delay sweep (Table~\ref{tab:wall}) cannot show a delay effect. A
 diagnosis rules out the data pipeline and shows that the model uses the actions, but its latent costs barely rank
 plans by their real final distance (Spearman \R{dreamer-rank-goal} and \R{dreamer-rank-feat}, against
-\R{dreamer-rank-proprio} for the decoded-position cost we use); the remaining error, a few units after a few imagined
-steps, is the size of the success radius. This is far from the strong DreamerV3 baseline reported by
+\R{dreamer-rank-proprio} for the decoded-position cost we use). This is far from the strong DreamerV3 baseline reported by
 \citet{zhou2025dinowm}; we did not tune it, and we draw no conclusion about reconstruction-based models from it.
 
 \section{Limitations and conclusion}
 
 \begin{itemize}
-\item \textbf{Small samples.} One seed and 10 episodes per setting: a difference of one or two successes is noise, and
-  the percentile bootstrap is slightly optimistic for so few episodes. Only differences whose paired interval excludes
-  zero are claimed.
+\item \textbf{Small samples.} 20 episodes (two seeds) for delay and compensation on Wall, 10 elsewhere: one or two
+  successes are noise, and the percentile bootstrap is slightly optimistic. We claim only differences whose paired
+  interval excludes zero.
 \item \textbf{Simple tasks.} Two 2D point-mass tasks with a low-dimensional state; PointMaze for \dino{} only. On Wall
   the clean proprio input softens pixel noise.
 \item \textbf{Coarse closed loop.} Replanning every 2 actions sees only 3 observations per episode; finer closed-loop
@@ -258,8 +260,7 @@ steps, is the size of the success radius. This is far from the strong DreamerV3 
 Self-supervised latent world models plan well from clean images, tolerate strong pixel noise, but lose most of their
 success when the image is a few steps late, because the planner starts from where the agent was. The same model that
 is fooled by the stale frame can correct it: rolling the latent forward over the actions already sent recovers most of
-the loss at no training cost. Natural next steps are uncertain delays, closed-loop control at every step, and a
-second seed to confirm the effect sizes.
+the loss at no training cost. Next steps: uncertain delays, closed-loop control at every step, more seeds.
 
 {\small
 \bibliographystyle{abbrvnat}

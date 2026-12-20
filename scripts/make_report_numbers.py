@@ -8,9 +8,14 @@ is the only place where those numbers are read and formatted, so every number in
 Inputs (all written by the scripts of this repository):
 
 - ``results/week3_summary.csv`` (``scripts/make_figures.py``): delay and pixel-noise sweeps on Wall, with bootstrap
-  intervals and the paired difference with each model's clean run;
-- ``results/week5_compensation.csv`` (same script): each compensated run paired with the plain run at its delay;
-- ``results/pointmaze_summary.csv`` (``make_figures.py --env pointmaze``) and the PointMaze baseline run folder;
+  intervals and the paired difference with each model's clean run (seed 1);
+- ``results/week3_summary_seed1_5.csv`` (``make_figures.py --seed 1 5``): the Wall delay sweep of DINO-WM and JEPA-WM
+  with seeds 1 and 5 pooled (20 episodes). Its rows replace the seed-1 delay rows of these two models; the seed-1
+  delay runs stay available as ``<model>-d<K>s1-*`` (references of the noise rows and of the surprise runs);
+- ``results/week5_compensation_seed1_5.csv`` (same script): each compensated run paired with the plain run at its
+  delay, seeds 1 and 5 pooled;
+- ``results/pointmaze_summary.csv`` and ``results/pointmaze_compensation.csv`` (``make_figures.py --env pointmaze``)
+  and the PointMaze baseline run folder;
 - ``results/<model>_drift_seed1_ep10/drift_summary.csv`` (``scripts/measure_drift.py``): latent drift;
 - the week-5b run folders ``*_surprise_seed1_ep10`` (``summary.json`` and ``surprise_checks.csv``);
 - ``results/dreamerv3_wall_train_seed1/train_summary.json`` and
@@ -31,6 +36,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -48,6 +54,8 @@ SURPRISE_RUNS = {
 }
 DRIFT_RUNS = {"dino": "dino_wm_wall_drift_seed1_ep10", "jepa": "jepa_wm_wall_drift_seed1_ep10"}
 POINTMAZE_BASELINE = "dino_wm_pointmaze_baseline_seed1_ep10"
+POOLED = "seed1_5"  # suffix of the summaries with seeds 1 and 5 pooled
+POOLED_MODELS = ("dino", "jepa")  # the models run with both seeds (delay and compensation on Wall)
 DREAMER_TRAIN = "dreamerv3_wall_train_seed1"
 DREAMER_DIAGNOSIS = "dreamerv3_wall_diagnosis_seed1"
 MINUS = "$-$"
@@ -135,10 +143,10 @@ def sweep_numbers(rows: list[dict[str, str]], prefix_of=MODEL_KEYS.get) -> dict[
     return out
 
 
-def compensation_numbers(rows: list[dict[str, str]]) -> dict[str, str]:
+def compensation_numbers(rows: list[dict[str, str]], prefix_of=MODEL_KEYS.get) -> dict[str, str]:
     out: dict[str, str] = {}
     for row in rows:
-        m = MODEL_KEYS.get(row["model"])
+        m = prefix_of(row["model"])
         if m is None or row["compensated"] != "True" or row["compensation"] == "none":
             continue
         k = f"{m}-c{int(row['delay_steps'])}"
@@ -229,7 +237,7 @@ def table_wall(n: Mapping[str, str]) -> str:
 
 
 def table_fixes(n: Mapping[str, str]) -> str:
-    """Table 2: delay compensation (paired with the plain run) and replanning on surprise."""
+    """Table 2: delay compensation (paired with the plain run, seeds 1 and 5) and replanning on surprise (seed 1)."""
     lines = []
     for m in ("dino", "jepa"):
         for d in (1, 2, 4):
@@ -241,7 +249,7 @@ def table_fixes(n: Mapping[str, str]) -> str:
                 f"{n[k + '-gain']} {n[k + '-gainci']} & {n[f'{m}-d{d}-med']} $\\to$ {n[k + '-med']} \\\\"
             )
     lines.append(r"\midrule")
-    for s, label, plain in (("d4", "delay 4", "d4"), ("n75", r"noise $\sigma$ 75", "n75")):
+    for s, label, plain in (("d4", "delay 4", "d4s1"), ("n75", r"noise $\sigma$ 75", "n75")):
         for m in ("dino", "jepa"):
             k = f"{m}-s{s}"
             if k + "-succ" not in n:
@@ -260,8 +268,15 @@ def table_fixes(n: Mapping[str, str]) -> str:
 def collect(results: Path) -> dict[str, str]:
     n: dict[str, str] = {}
     n.update(sweep_numbers(read_csv(results / "week3_summary.csv")))
+    # The seed-1 delay runs stay available as <model>-d<K>s1-*: the clean one is the reference of the noise rows and
+    # the delay-4 one of the surprise runs, which have one seed.
+    seed1 = re.compile(rf"^({'|'.join(POOLED_MODELS)})-(d\d+)-")
+    n.update({seed1.sub(r"\1-\2s1-", k): v for k, v in n.items() if seed1.match(k)})
+    pooled = read_csv(results / f"week3_summary_{POOLED}.csv")
+    n.update(sweep_numbers(pooled, lambda model: m if (m := MODEL_KEYS.get(model)) in POOLED_MODELS else None))
     n.update(sweep_numbers(read_csv(results / "pointmaze_summary.csv")))
-    n.update(compensation_numbers(read_csv(results / "week5_compensation.csv")))
+    n.update(compensation_numbers(read_csv(results / f"week5_compensation_{POOLED}.csv")))
+    n.update(compensation_numbers(read_csv(results / "pointmaze_compensation.csv")))
     n.update(drift_numbers(results))
     n.update(surprise_numbers(results))
     n.update(other_numbers(results))

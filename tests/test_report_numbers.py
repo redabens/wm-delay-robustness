@@ -50,10 +50,20 @@ def test_every_key_used_in_the_report_exists():
 
 def test_headline_numbers_match_the_csv():
     n = mrn.collect(REPO_ROOT / "results")
-    assert n["dino-d4-succ"] == "3/10"
-    assert n["jepa-d4-succ"] == "1/10"
-    assert n["jepa-c4-succ"] == "8/10"
-    assert n["jepa-c4-gainci"] == "[$+$0.4, $+$1.0]"
+    # Delay and compensation on Wall: seeds 1 and 5 pooled (20 episodes).
+    assert n["dino-d4-succ"] == "4/20"
+    assert n["jepa-d4-succ"] == "2/20"
+    assert n["jepa-c4-succ"] == "18/20"
+    assert n["jepa-c4-gainci"] == "[$+$0.6, $+$0.95]"
+    # Seed 1 alone: the references of the noise rows and of the surprise runs.
+    assert n["dino-d0s1-succ"] == "8/10" and n["dino-d4s1-succ"] == "3/10"
+    assert n["dino-n75-succ"] == "6/10"
+    assert n["pm-c4-succ"] == "9/10"
+
+
+def test_surprise_rows_compare_with_the_seed1_plain_run():
+    table = mrn.render(mrn.collect(REPO_ROOT / "results"))["table_fixes.tex"]
+    assert r"DINO-WM & delay 4 & surprise & 3/10 & 1/10" in table
 
 
 @pytest.mark.parametrize(
