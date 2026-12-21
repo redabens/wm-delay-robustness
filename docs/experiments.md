@@ -558,8 +558,8 @@ Calibration (5 clean validation episodes, 15 distances per model): DINO-WM media
 
 ## Bonus: Push-T
 
-Code only so far: nothing below has been run on a GPU yet. The first step is the feasibility check of
-[`notebooks/bonus_pusht.ipynb`](../notebooks/bonus_pusht.ipynb) (`FEASIBILITY = True`).
+No results yet. The first step is the feasibility check of
+[`notebooks/bonus_pusht.ipynb`](../notebooks/bonus_pusht.ipynb) (`FEASIBILITY = True`), see its first run below.
 
 **Question.** Does a policy that maps observations to actions directly suffer from a delay as much as a world model
 that plans? Issue #32 compares a world model with the
@@ -583,7 +583,8 @@ steps earlier, through the same `ObservationChannel`, and one simulator step is 
 
 **World model.** Same planner and settings as on Wall. Push-T takes its start and goal states from the validation
 trajectories of the Push-T dataset (`goal_source: dset`), so the dataset must be downloaded
-(`jepa-wms/src/scripts/download_data.py --dataset pusht`, into `$JEPAWM_DSET/pusht_noise`); `run_baseline.py` loads
+(`jepa-wms/src/scripts/download_data.py --dataset pusht`, into `$JEPAWM_DSET/pusht_noise`; the dataset is gated on
+Hugging Face and needs `HF_TOKEN`); `run_baseline.py` loads
 the validation split only. The compensation (`--delay-compensation spread`) is run at delay 4.
 
 **Diffusion policy.** Released weights, inference only, through LeRobot's own observation and normalization
@@ -603,10 +604,15 @@ bash wm-delay-robustness/scripts/setup_diffusion_env.sh
 .venv-lerobot/bin/python wm-delay-robustness/scripts/run_diffusion_pusht.py --seed 1 --episodes 50 --obs-delay 4 --resume
 ```
 
-**Not verified yet** (the feasibility check is there for this): the size of the Push-T dataset on the Kaggle disk;
-the loading of the released diffusion weights with `lerobot` 0.7.1 (only an untrained policy was run, on a CPU,
-with `--random-init`); the CUDA build of the torch version that `lerobot` installs on a Kaggle T4; the time per
-episode of both methods; the compensation on Push-T, whose action blocks it has only seen on Wall and PointMaze.
+**Feasibility check, first run** (Kaggle, 2026-12-21, T4 x2, code `3d22dea`, 13.5 min in all). The diffusion policy
+runs: released weights loaded with `lerobot` 0.7.1, torch 2.15 sees the T4, 3 of 5 clean episodes succeed, about
+100 s per episode. The world model did not run: its weights loaded, but the Push-T data is in the gated Hugging Face
+dataset `facebook/jepa-wms` and the notebook sent no token. The notebook now reads `HF_TOKEN` from the secrets, as
+the week-4 DreamerV3 notebook does, and stops if the data is missing.
+
+**Not verified yet**: the size of the Push-T dataset on the Kaggle disk; the Push-T planning path (environment,
+goal sampling from the validation trajectories) and its time per episode; the compensation on Push-T, whose action
+blocks it has only seen on Wall and PointMaze.
 
 ## Running from a shell
 
