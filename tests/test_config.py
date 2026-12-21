@@ -135,3 +135,18 @@ def test_perturbation_overrides_record_delay_compensation():
     assert ov["delay_compensation"] == "spread"
     with pytest.raises(ValueError, match="delay_compensation"):
         perturbation_overrides({"delay_compensation": "oracle"}, horizon=6)
+
+
+def test_shipped_pusht_configs_differ_only_by_the_model():
+    jepa = yaml.safe_load((REPO_ROOT / "configs/pusht_jepa_wm.yaml").read_text())
+    dino = yaml.safe_load((REPO_ROOT / "configs/pusht_dino_wm.yaml").read_text())
+    assert (jepa["model_name"], dino["model_name"]) == ("jepa_wm_pusht", "dino_wm_pusht")
+    assert jepa["env"] == "pusht"
+    assert "/pt/jepa-wm/" in jepa["upstream_config"]
+    assert jepa["upstream_config"].replace("/jepa-wm/", "/dino-wm/") == dino["upstream_config"]
+    assert {k: v for k, v in jepa.items() if k not in ("model_name", "upstream_config")} == {
+        k: v for k, v in dino.items() if k not in ("model_name", "upstream_config")
+    }
+    # Same seed and episode count as the Wall runs, so the episode seeds follow the same rule.
+    wall = yaml.safe_load((REPO_ROOT / "configs/wall_jepa_wm.yaml").read_text())
+    assert (jepa["seed"], jepa["episodes"]) == (wall["seed"], wall["episodes"])

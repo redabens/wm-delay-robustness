@@ -1,4 +1,4 @@
-"""Plan with a world model on Wall and save one CSV row per episode.
+"""Plan with a world model (Wall, PointMaze or Push-T) and save one CSV row per episode.
 
 The world model is a pretrained jepa-wms model (DINO-WM, JEPA-WM: inference only) or, with
 ``configs/wall_dreamerv3.yaml``, the DreamerV3 world model trained by ``scripts/train_dreamer_wall.py``. Both plan with
@@ -111,7 +111,7 @@ def parse_args() -> argparse.Namespace:
         type=int,
         help="planned actions executed before replanning (planner.num_act_stepped; Wall upstream: 6 = no replanning)",
     )
-    g.add_argument("--obs-delay", type=int, help="observation delay, in simulator steps (Wall: 5 per planned action)")
+    g.add_argument("--obs-delay", type=int, help="observation delay, in simulator steps (5 per planned action)")
     g.add_argument("--obs-noise-std", type=float, help="Gaussian pixel noise std, on the 0..255 scale")
     g.add_argument("--obs-proprio-noise-std", type=float, help="Gaussian noise std on the proprio vector")
     g.add_argument("--obs-drop-prob", type=float, help="probability that a frame is lost (previous one shown again)")
@@ -170,6 +170,32 @@ def _seed_episode(agent, seed: int) -> None:
     set_seed(seed)  # python, numpy, torch (CPU and CUDA default generators)
     agent.local_generator.manual_seed(seed)
     agent.local_gpu_generator.manual_seed(seed)  # the same object is used by the CEM planner
+
+
+def _load_goal_dataset(cfg, preprocessor, normalize_action: bool = True):
+    """Validation trajectories that jepa-wms samples start and goal states from (``goal_source: dset``, Push-T).
+
+    Upstream builds them with ``evals.utils.make_datasets``, which also loads the training split and data loaders;
+    only the validation trajectories are used by the evaluator, so only they are loaded here.
+    """
+    task = str(cfg.task_specification.task)
+    if not task.startswith("pusht-"):
+        sys.exit(f"goal_source {cfg.task_specification.goal_source!r} is only supported for Push-T here, not {task}")
+    from app.plan_common.datasets.pusht_dset import PushTDataset
+
+    root = Path(os.environ.get("JEPAWM_DSET", "")) / "pusht_noise" / "val"
+    if not (root / "states.pth").exists():
+        sys.exit(
+            f"Push-T validation trajectories not found in {root}. Set JEPAWM_DSET and download them with "
+            "jepa-wms' src/scripts/download_data.py --dataset pusht"
+        )
+    return PushTDataset(
+        n_rollout=None,
+        transform=preprocessor.transform,
+        data_path=str(root),
+        normalize_action=normalize_action,
+        with_velocity=True,
+    )
 
 
 def _init_single_process_group() -> None:
@@ -389,7 +415,13 @@ def main() -> None:
     cfg.action_ratio = 1 if cfg.planner.repeat_actskip else cfg.frameskip // model.action_skip
     cfg.local_seed = cfg.meta.seed
     make_env(cfg)  # sets max_episode_steps / action dims on cfg, as upstream does
-    agent = GC_Agent(cfg, model, dset=None, preprocessor=preprocessor)
+    # Wall and PointMaze draw random start and goal states; Push-T takes them from validation trajectories.
+    dset = None
+    if cfg.task_specification.goal_source in ("dset", "random_action"):
+        custom = eval_cfg["model_kwargs"]["data"]["custom"]
+        dset = _load_goal_dataset(cfg, preprocessor, bool(custom.get("normalize_action", True)))
+        log.info("Goal dataset: %d validation trajectories", len(dset))
+    agent = GC_Agent(cfg, model, dset=dset, preprocessor=preprocessor)
     if model_type == "dreamerv3":
         patch_planner_cost(agent.planner, model.planning_cost, args.cem_chunk_size)
     else:

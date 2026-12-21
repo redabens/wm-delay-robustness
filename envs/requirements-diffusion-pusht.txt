@@ -1,0 +1,6 @@
+# Environment of scripts/run_diffusion_pusht.py (LeRobot diffusion policy on gym-pusht), Python >= 3.12.
+# Separate from the jepa-wms environment, which needs Python 3.10 and other versions of torch, numpy and gym.
+# torch is left to lerobot's own requirement (tested with torch 2.15; lerobot 0.7.1 fails to import its diffusion
+# policy with torch 2.7, although its metadata allows it).
+lerobot[pusht,diffusion]==0.7.1
+pyyaml
