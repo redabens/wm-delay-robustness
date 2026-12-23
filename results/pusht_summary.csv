@@ -1,0 +1,9 @@
+model,method,task,seed,delay,compensation,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,diff_vs_no_delay,diff_vs_no_delay_ci_low,diff_vs_no_delay_ci_high,diff_vs_plain,diff_vs_plain_ci_low,diff_vs_plain_ci_high,episode_time_s_mean,run_id
+jepa_wm_pusht,JEPA-WM,goal_reaching,1,0,none,10,7,0.7,0.4,1,,,,,,,800.5,jepa_wm_pusht_replan2_seed1_ep10
+jepa_wm_pusht,JEPA-WM,goal_reaching,1,2,none,10,4,0.4,0.1,0.7,-0.3,-0.7,0.1,,,,794.5,jepa_wm_pusht_replan2_delay2_seed1_ep10
+jepa_wm_pusht,JEPA-WM,goal_reaching,1,4,none,10,2,0.2,0,0.5,-0.5,-0.8,-0.2,,,,795.7,jepa_wm_pusht_replan2_delay4_seed1_ep10
+jepa_wm_pusht,JEPA-WM,goal_reaching,1,4,spread,10,6,0.6,0.3,0.9,-0.1,-0.3,0,0.4,0.1,0.7,798.5,jepa_wm_pusht_replan2_delay4_comp_seed1_ep10
+diffusion_pusht,Diffusion policy,fixed_target,1,0,none,50,32,0.64,0.5,0.78,,,,,,,212.4,diffusion_pusht_baseline_seed1_ep50
+diffusion_pusht,Diffusion policy,fixed_target,1,1,none,50,21,0.42,0.28,0.56,-0.22,-0.4,-0.04,,,,195.7,diffusion_pusht_delay1_seed1_ep50
+diffusion_pusht,Diffusion policy,fixed_target,1,2,none,50,29,0.58,0.44,0.72,-0.06,-0.18,0.06,,,,216.7,diffusion_pusht_delay2_seed1_ep50
+diffusion_pusht,Diffusion policy,fixed_target,1,4,none,50,11,0.22,0.1,0.34,-0.42,-0.58,-0.24,,,,263.6,diffusion_pusht_delay4_seed1_ep50

@@ -1,0 +1,31 @@
+{
+  "episodes": 50,
+  "successes": 11,
+  "success_rate": 0.22,
+  "max_coverage_mean": 0.7837721000000001,
+  "steps_mean": 289.3,
+  "episode_time_s_mean": 263.57797999999997,
+  "run_id": "diffusion_pusht_delay4_seed1_ep50",
+  "complete": true,
+  "episodes_planned": 50,
+  "resumed_episodes": 0,
+  "obs_perturbation": {
+    "delay_steps": 4,
+    "pixel_noise_std": 0.0,
+    "proprio_noise_std": 0.0,
+    "drop_prob": 0.0
+  },
+  "obs_frames_dropped": 0,
+  "policy": "lerobot/diffusion_pusht",
+  "revision": null,
+  "n_obs_steps": 2,
+  "horizon": 16,
+  "n_action_steps": 8,
+  "model_load_time_s": 8.8,
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "torch": "2.15.0+cu132",
+  "lerobot": "0.7.1",
+  "python": "3.12.3",
+  "wm_delay_robustness_commit": "4a10c45e99a8948fd5e42fd94ea5cca8e9a85d4b"
+}
