@@ -39,6 +39,14 @@ Details and every number's source: [report](report/report.pdf), [experiments](do
 
 ![Success rate against delay and pixel noise](figures/success_overview.png)
 
+**Bonus, Push-T** (after the report; seed 1, details in [experiments](docs/experiments.md#bonus-push-t)). On a
+contact-rich task, JEPA-WM goes from 7/10 to 2/10 with a 4-step delay and back to 6/10 with the compensation
+(+0.40 [+0.10, +0.70]). The [LeRobot diffusion policy](https://huggingface.co/lerobot/diffusion_pusht), which has no
+world model to catch up with, falls from 32/50 to 11/50 under the same delay on its own Push-T task
+(-0.42 [-0.58, -0.24]). The two tasks differ, so only each method's own drop is compared.
+
+![Success rate against observation delay on Push-T](figures/pusht_success_vs_delay.png)
+
 ## Reproduce in 3 commands
 
 On a machine with an NVIDIA GPU (a 16 GB T4 is enough), the main result, JEPA-WM on Wall with a 4-step delay and the
@@ -76,6 +84,7 @@ disconnected runtime continues where it stopped), and ends with a table and a zi
 | 5 | [`week5_delay_compensation`](notebooks/week5_delay_compensation.ipynb) | delays 0, 1, 2, 4 with and without compensation, both models (`SEED = 5` for the second seed) | about 11 h on 2 x T4 per seed |
 | 5b | [`week5b_replan_on_surprise`](notebooks/week5b_replan_on_surprise.ipynb) | replanning on surprise: calibration, delay 4, noise 75 | about 20 h |
 | 6 | [`week6_video_episodes`](notebooks/week6_video_episodes.ipynb) | one episode replayed in 3 settings, then the video | about 40 min |
+| Bonus | [`bonus_pusht`](notebooks/bonus_pusht.ipynb) | Push-T: JEPA-WM delays and compensation, LeRobot diffusion policy delays (needs `HF_TOKEN`) | about 9 h on 2 x T4 |
 
 Open any of them in Colab with `https://colab.research.google.com/github/redabens/wm-delay-robustness/blob/main/notebooks/<name>.ipynb`,
 or import it in Kaggle.
@@ -91,7 +100,8 @@ figures/      figures of the sweeps (scripts/make_figures.py, scripts/plot_drift
 notebooks/    Colab / Kaggle entry points, one per week
 configs/      run configs (an upstream jepa-wms eval config + overrides)
 envs/         pinned dependency lists for the jepa-wms environment
-scripts/      run_baseline.py (every planning run: clean, delayed, noisy, compensated), setup_env.sh, make_figures.py,
+scripts/      run_baseline.py (every planning run: clean, delayed, noisy, compensated), run_diffusion_pusht.py and
+              make_pusht_figure.py (Push-T bonus), setup_env.sh, setup_diffusion_env.sh, make_figures.py,
               make_report_numbers.py, make_report_figures.py, make_video.py, train_dreamer_wall.py,
               diagnose_dreamer_wall.py, measure_drift.py, plot_drift.py, surprise_threshold.py
 src/wmdelay/  observation channel, delay compensation, surprise check, latent drift, trajectories, bootstrap

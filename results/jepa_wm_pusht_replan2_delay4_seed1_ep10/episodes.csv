@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,0,1,False,111.85082244873047,7.473163604736328,789.614,cem,6,300,30,4,0.0,0.0,0.0,0,197.02267456054688,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,1,2,True,81.20055389404297,0.84415203332901,796.561,cem,6,300,30,4,0.0,0.0,0.0,0,130.5233612060547,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,2,3,False,106.14022064208984,11.135956764221191,794.718,cem,6,300,30,4,0.0,0.0,0.0,0,96.40129852294922,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,3,4,False,31.86778450012207,12.094366073608398,795.025,cem,6,300,30,4,0.0,0.0,0.0,0,39.71686935424805,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,4,5,False,183.87973022460938,1.7064921855926514,796.528,cem,6,300,30,4,0.0,0.0,0.0,0,135.70526123046875,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,5,6,False,80.70418548583984,5.708924293518066,796.553,cem,6,300,30,4,0.0,0.0,0.0,0,173.27601623535156,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,6,7,False,56.5804328918457,7.376626014709473,797.335,cem,6,300,30,4,0.0,0.0,0.0,0,43.50697708129883,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,7,8,True,41.731422424316406,4.779841899871826,797.077,cem,6,300,30,4,0.0,0.0,0.0,0,46.89216232299805,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,8,9,False,159.29153442382812,6.309454917907715,796.665,cem,6,300,30,4,0.0,0.0,0.0,0,103.12481689453125,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay4_seed1_ep10,jepa_wm_pusht,pusht,1,9,10,False,44.50331115722656,10.323204040527344,796.594,cem,6,300,30,4,0.0,0.0,0.0,0,18.0257625579834,2,none,0,none,0,0

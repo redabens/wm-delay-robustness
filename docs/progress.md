@@ -79,6 +79,10 @@ Last updated: 2026-12-20 (week-6 video and final README, after PR #61; Drive lis
 | 2026-12-20 | this PR | Week-6 video and final README (issues #29, #27): `media/demo.mp4` and `media/demo.gif` redrawn from the three Colab run folders (`results/video_*`) so that the last card's chart uses the pooled seeds 1 and 5 (`make_video.py` now prefers `week5_compensation_seed1_5.csv`); README rewritten as a summary at two seeds, the weekly details moved to `docs/experiments.md` | - |
 | 2026-12-20 | this PR | Bonus Push-T (issues #31, #32), code only: Push-T configs for JEPA-WM and DINO-WM, loading of the validation trajectories in `run_baseline.py`, `run_diffusion_pusht.py` for the LeRobot diffusion policy behind the same observation channel, `bonus_pusht.ipynb` with a feasibility mode. Nothing run on a GPU yet; the diffusion script was run on a CPU with an untrained policy only | - |
 | 2026-12-21 | Kaggle `bonus-pusht-feasibility` v1 | Feasibility check (T4 x2, 13.5 min): diffusion policy 3/5 clean episodes, about 100 s per episode on a T4 (weights and GPU fine with `lerobot` 0.7.1, torch 2.15); JEPA-WM not run, the Push-T data is in the gated dataset `facebook/jepa-wms` and the notebook sent no token. Notebook fixed in this PR: `HF_TOKEN` from the secrets, stop if the data is missing, diffusion delays two at a time | code `3d22dea` |
+| 2026-12-21 | Kaggle `bonus-pusht-feasibility` v2, v3 | v2 (pushed with the Kaggle CLI): stopped at the download, `HF_TOKEN` could not be read (HTTP 400 from the secrets service); a secret is attached from the editor, and a version pushed with the CLI does not seem to keep it. v3 (from the editor): stopped in 10 s, `BRANCH` still named the PR branch, deleted when PR #63 was merged | code `661be13` |
+| 2026-12-21 | Kaggle `bonus-pusht-feasibility` v4 | Feasibility check passed (31 min): Push-T data 7.0 GB, JEPA-WM 1/2 clean episodes at 740 s per episode, diffusion policy 3/5 at 94 s, compensation smoke test 8 imagined steps | code `4a10c45` |
+| 2026-12-22 | Kaggle `bonus-pusht-feasibility`, runs | `FEASIBILITY = False`, `MAX_HOURS = 9.0`, 8 h 51: diffusion policy 32, 21, 29, 11 out of 50 at delays 0, 1, 2, 4; JEPA-WM 7, 4, 2 out of 10 at delays 0, 2, 4 and 6/10 at delay 4 with compensation; JEPA-WM delay 1 stopped by the cap after 9 episodes (5 successes), left out (see [experiments](experiments.md#bonus-results)) | code `4a10c45` |
+| 2026-12-23 | this PR | Push-T results in git (8 run folders), `scripts/make_pusht_figure.py`, `results/pusht_summary.csv`, `figures/pusht_success_vs_delay.png` | - |
 
 ## 2. Common setup (for the Method section)
 
@@ -466,6 +470,8 @@ Findings to report:
 - **`surprise_thresholds.json` on Drive**: each per-model notebook copy rewrites it with its own model only (the Drive copy holds JEPA-WM's). The thresholds are also in every run's `summary.json` (`surprise_threshold`), so the file is not in git.
 - **Kaggle log file empty** (2026-12-18): the notebook's `.log` in the Kaggle output was empty; the full log comes from `kaggle kernels logs` (decode it as UTF-8 on Windows: the `σ` in the tables breaks the cp1252 console). `kaggle kernels output` without `--file-pattern` also downloads `.venv-jepa` (several GB).
 - **Seed sensitivity**: the same 10 episode seeds gave 6/10 before and 8/10 after the seeding change (episodes 3 and 9 flipped). Differences of one or two episodes out of 10 are within noise.
+- **Kaggle secrets and the CLI** (2026-12-21): a notebook version pushed with `kaggle kernels push` could not read `HF_TOKEN` (HTTP 400), although the secret had been attached in the editor; versions saved from the editor can. Notebooks that need the gated dataset are launched from the editor.
+- **Kaggle output download** (2026-12-21, 2026-12-23): `kaggle kernels output` answered 429 several times; the results zip was downloaded from the *Output* tab instead.
 
 ## 6. Google Drive inventory
 
@@ -625,7 +631,7 @@ remain possible.
 - Step 1, feasibility (`bonus_pusht.ipynb`, `FEASIBILITY = True`, about 1 h of Kaggle): dataset download and size, 2 clean JEPA-WM episodes, 5 clean diffusion episodes. Go on only if both pipelines run and a world-model episode takes 20 min or less; otherwise the bonus is dropped and the issues are closed with that reason.
 - Step 2, runs (one Kaggle T4 x2 session, 6 to 7 h expected): JEPA-WM at delays 0, 1, 2, 4 and delay 4 with compensation (10 episodes, about 11 GPU hours), diffusion policy at delays 0, 1, 2, 4 (50 episodes each).
 - Extra, on Colab: the same five world-model runs with DINO-WM (`MODELS = ["dino_wm"]`, `RUN_DIFFUSION = False`), about 18 h on one T4.
-- Step 3, analysis (no GPU): results in git, a two-panel figure of success against delay with bootstrap intervals, a results section in `experiments.md`, a paragraph in the README. The report is not changed.
+- Step 3, analysis (no GPU): results in git, a two-panel figure of success against delay with bootstrap intervals, a results section in `experiments.md`, a paragraph in the README. The report is not changed. Done on 2026-12-23, except JEPA-WM at delay 1 (one episode missing: run the notebook again with the runs' output as input and `ONLY = ["jepa_wm_delay1_none"]`, then `make_pusht_figure.py`).
 
 ## 8. Limitations to state in the report
 

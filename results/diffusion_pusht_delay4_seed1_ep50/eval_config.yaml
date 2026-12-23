@@ -1,0 +1,13 @@
+model_name: diffusion_pusht
+env: pusht
+env_id: gym_pusht/PushT-v0
+policy: lerobot/diffusion_pusht
+revision: null
+seed: 1
+episodes: 50
+max_steps: 300
+obs_perturbation:
+  delay_steps: 4
+  pixel_noise_std: 0.0
+  proprio_noise_std: 0.0
+  drop_prob: 0.0

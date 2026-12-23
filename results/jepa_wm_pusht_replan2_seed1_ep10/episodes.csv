@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,0,1,False,106.97925567626953,8.869778633117676,803.377,cem,6,300,30,0,0.0,0.0,0.0,0,69.99568176269531,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,1,2,True,98.94570922851562,0.8332197070121765,797.703,cem,6,300,30,0,0.0,0.0,0.0,0,16.425710678100586,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,2,3,True,63.73325729370117,11.948486328125,799.027,cem,6,300,30,0,0.0,0.0,0.0,0,53.44969940185547,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,3,4,True,33.161712646484375,11.614715576171875,799.381,cem,6,300,30,0,0.0,0.0,0.0,0,33.0585823059082,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,4,5,False,164.61878967285156,1.9531395435333252,800.75,cem,6,300,30,0,0.0,0.0,0.0,0,110.30024719238281,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,5,6,True,8.705768585205078,5.708924293518066,801.159,cem,6,300,30,0,0.0,0.0,0.0,0,6.259225845336914,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,6,7,True,18.46373176574707,8.402017593383789,801.164,cem,6,300,30,0,0.0,0.0,0.0,0,9.33586597442627,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,7,8,True,11.562128067016602,4.939375877380371,802.259,cem,6,300,30,0,0.0,0.0,0.0,0,10.804916381835938,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,8,9,False,130.39451599121094,7.2286376953125,801.675,cem,6,300,30,0,0.0,0.0,0.0,0,102.0685806274414,2,none,0,none,0,0
+jepa_wm_pusht_replan2_seed1_ep10,jepa_wm_pusht,pusht,1,9,10,True,25.462947845458984,9.588775634765625,798.46,cem,6,300,30,0,0.0,0.0,0.0,0,25.136903762817383,2,none,0,none,0,0

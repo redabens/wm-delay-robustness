@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,0,1,False,98.67241668701172,8.357940673828125,783.596,cem,6,300,30,2,0.0,0.0,0.0,0,154.3325958251953,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,1,2,True,76.46651458740234,0.7800961136817932,798.072,cem,6,300,30,2,0.0,0.0,0.0,0,42.94325256347656,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,2,3,True,60.11501693725586,11.249003410339355,795.29,cem,6,300,30,2,0.0,0.0,0.0,0,92.40302276611328,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,3,4,False,34.61811065673828,12.261600494384766,794.615,cem,6,300,30,2,0.0,0.0,0.0,0,90.18006134033203,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,4,5,False,155.9558868408203,1.9632563591003418,795.332,cem,6,300,30,2,0.0,0.0,0.0,0,84.45104217529297,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,5,6,False,27.78415298461914,5.708924293518066,794.7,cem,6,300,30,2,0.0,0.0,0.0,0,106.0677719116211,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,6,7,False,33.85700988769531,7.826087951660156,795.247,cem,6,300,30,2,0.0,0.0,0.0,0,40.93575668334961,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,7,8,True,33.08818435668945,4.870080947875977,796.21,cem,6,300,30,2,0.0,0.0,0.0,0,12.908085823059082,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,8,9,True,31.790096282958984,6.985149383544922,796.19,cem,6,300,30,2,0.0,0.0,0.0,0,95.96160888671875,2,none,0,none,0,0
+jepa_wm_pusht_replan2_delay2_seed1_ep10,jepa_wm_pusht,pusht,1,9,10,False,55.901763916015625,8.075944900512695,795.682,cem,6,300,30,2,0.0,0.0,0.0,0,58.94798278808594,2,none,0,none,0,0

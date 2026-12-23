@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,0,1,False,114.53533172607422,8.094870567321777,791.824,cem,6,300,30,4,0.0,0.0,0.0,0,186.0455322265625,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,1,2,True,105.83946228027344,0.7463008165359497,798.58,cem,6,300,30,4,0.0,0.0,0.0,0,28.944725036621094,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,2,3,False,117.8585205078125,11.224477767944336,798.894,cem,6,300,30,4,0.0,0.0,0.0,0,136.61715698242188,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,3,4,True,44.29411697387695,12.07010269165039,800.221,cem,6,300,30,4,0.0,0.0,0.0,0,24.623605728149414,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,4,5,False,165.30755615234375,1.9238866567611694,799.956,cem,6,300,30,4,0.0,0.0,0.0,0,96.39647674560547,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,5,6,True,9.066709518432617,5.708924293518066,799.219,cem,6,300,30,4,0.0,0.0,0.0,0,136.2174072265625,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,6,7,True,13.4556245803833,7.8093342781066895,798.392,cem,6,300,30,4,0.0,0.0,0.0,0,12.393058776855469,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,7,8,True,43.41679763793945,4.997532844543457,795.193,cem,6,300,30,4,0.0,0.0,0.0,0,160.67465209960938,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,8,9,False,127.4992904663086,7.162653923034668,797.799,cem,6,300,30,4,0.0,0.0,0.0,0,109.35355377197266,2,spread,8,none,0,0
+jepa_wm_pusht_replan2_delay4_comp_seed1_ep10,jepa_wm_pusht,pusht,1,9,10,True,52.107933044433594,9.580026626586914,804.978,cem,6,300,30,4,0.0,0.0,0.0,0,19.852188110351562,2,spread,8,none,0,0
