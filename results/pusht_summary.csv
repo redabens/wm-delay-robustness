@@ -1,5 +1,6 @@
 model,method,task,seed,delay,compensation,episodes,successes,success_rate,success_rate_ci_low,success_rate_ci_high,diff_vs_no_delay,diff_vs_no_delay_ci_low,diff_vs_no_delay_ci_high,diff_vs_plain,diff_vs_plain_ci_low,diff_vs_plain_ci_high,episode_time_s_mean,run_id
 jepa_wm_pusht,JEPA-WM,goal_reaching,1,0,none,10,7,0.7,0.4,1,,,,,,,800.5,jepa_wm_pusht_replan2_seed1_ep10
+jepa_wm_pusht,JEPA-WM,goal_reaching,1,1,none,10,5,0.5,0.2,0.8,-0.2,-0.5,0,,,,801.1,jepa_wm_pusht_replan2_delay1_seed1_ep10
 jepa_wm_pusht,JEPA-WM,goal_reaching,1,2,none,10,4,0.4,0.1,0.7,-0.3,-0.7,0.1,,,,794.5,jepa_wm_pusht_replan2_delay2_seed1_ep10
 jepa_wm_pusht,JEPA-WM,goal_reaching,1,4,none,10,2,0.2,0,0.5,-0.5,-0.8,-0.2,,,,795.7,jepa_wm_pusht_replan2_delay4_seed1_ep10
 jepa_wm_pusht,JEPA-WM,goal_reaching,1,4,spread,10,6,0.6,0.3,0.9,-0.1,-0.3,0,0.4,0.1,0.7,798.5,jepa_wm_pusht_replan2_delay4_comp_seed1_ep10
