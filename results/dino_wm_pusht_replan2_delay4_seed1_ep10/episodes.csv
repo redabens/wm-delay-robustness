@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,0,1,False,367.4990234375,9.334083557128906,1246.035,cem,6,300,30,4,0.0,0.0,0.0,0,169.6232452392578,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,1,2,False,251.0338134765625,0.9429386258125305,1260.108,cem,6,300,30,4,0.0,0.0,0.0,0,55.36063766479492,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,2,3,False,186.93511962890625,11.129972457885742,1260.83,cem,6,300,30,4,0.0,0.0,0.0,0,130.00289916992188,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,3,4,False,81.04158020019531,12.25340461730957,1261.613,cem,6,300,30,4,0.0,0.0,0.0,0,76.54728698730469,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,4,5,False,169.63461303710938,1.435441493988037,1261.093,cem,6,300,30,4,0.0,0.0,0.0,0,109.8490982055664,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,5,6,False,355.045654296875,5.708924293518066,1258.423,cem,6,300,30,4,0.0,0.0,0.0,0,338.63671875,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,6,7,False,218.6650848388672,6.912498474121094,1257.601,cem,6,300,30,4,0.0,0.0,0.0,0,158.25115966796875,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,7,8,False,86.66411590576172,4.925090789794922,1259.677,cem,6,300,30,4,0.0,0.0,0.0,0,34.48451232910156,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,8,9,False,209.8657684326172,6.483965873718262,1259.737,cem,6,300,30,4,0.0,0.0,0.0,0,147.1886444091797,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay4_seed1_ep10,dino_wm_pusht,pusht,1,9,10,False,105.09849548339844,8.476141929626465,1260.922,cem,6,300,30,4,0.0,0.0,0.0,0,14.133604049682617,2,none,0,none,0,0

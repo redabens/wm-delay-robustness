@@ -18,7 +18,7 @@ the summary, the [report](../report/report.pdf) the write-up, and [`progress.md`
 | 5 | Correction: catch up on the delay in imagination (DINO-WM, JEPA-WM, DreamerV3) | done for DINO-WM and JEPA-WM: delay 4 rises from 3 to 7/10 (DINO-WM) and from 1 to 8/10 (JEPA-WM), delay 2 from 6 to 7 and 5 to 9/10, delay 1 unchanged; DreamerV3 not run, see [week-5 results](#week-5-results). On PointMaze (DINO-WM, [#25](https://github.com/redabens/wm-delay-robustness/issues/25)): delay 4 from 5 to 9/10, delay 2 from 9 to 10/10, see [PointMaze](#pointmaze-with-compensation); a second seed (seed 5) confirms it: delay 4 from 1 to 10/10 for both models, see [second seed](#week-5-results-second-seed) |
 | 5b | Correction: replan when the prediction and the received image disagree (DINO-WM, JEPA-WM) | done, no measurable gain: under delay 4 the check rarely fires (1 and 2/10 vs 3 and 1/10 without it); under pixel noise 75 it fires at every check, which amounts to replanning every action (7 and 10/10 vs 6 and 8/10), see [week-5b results](#week-5b-results) |
 | 6 | Deliverables: 4-page report, 1-minute video, final README | done: [report](../report/report.pdf) (numbers generated from `results/`, delay and compensation at two seeds), [video](../media/demo.mp4) (JEPA-WM, Wall episode 4 replayed without delay, with a 4-step delay and with the compensation; the three replays reproduce the seed-1 runs: final distance 0.03, 9.51 and 0.45, runs in `results/video_*`) |
-| Bonus | Push-T: JEPA-WM against the LeRobot diffusion policy under the same delays ([#31](https://github.com/redabens/wm-delay-robustness/issues/31), [#32](https://github.com/redabens/wm-delay-robustness/issues/32)) | done: a 4-step delay costs both methods most of their successes (diffusion policy 32/50 to 11/50, JEPA-WM 7/10 to 2/10), and the compensation brings JEPA-WM back to 6/10, see [Bonus results](#bonus-results) |
+| Bonus | Push-T: JEPA-WM and DINO-WM against the LeRobot diffusion policy under the same delays ([#31](https://github.com/redabens/wm-delay-robustness/issues/31), [#32](https://github.com/redabens/wm-delay-robustness/issues/32)) | done: a 4-step delay costs every method most of its successes (diffusion policy 32/50 to 11/50, JEPA-WM 7/10 to 2/10, DINO-WM 5/10 to 0/10), and the compensation brings JEPA-WM back to 6/10 and DINO-WM to 4/10, see [Bonus results](#bonus-results) |
 
 No results are reported here until they have been produced by the scripts in this repository.
 
@@ -617,8 +617,10 @@ on disk, a JEPA-WM episode took 740 s and the compensation ran on Push-T (8 imag
 
 Kaggle T4 x2, 2026-12-22, code `4a10c45`, one session of 8 h 51 (`MAX_HOURS = 9.0`), seed 1. The session's time
 cap stopped JEPA-WM at delay 1 after 9 episodes; its last episode ran on 2026-12-27 in a second session that
-continued the run (`--resume`, code `e1ccf95`, same planning code). Run folders:
-`results/jepa_wm_pusht_*_seed1_ep10/` and `results/diffusion_pusht_*_seed1_ep50/`; table
+continued the run (`--resume`, code `e1ccf95`, same planning code). DINO-WM ran on 2026-12-27 in its own Kaggle
+T4 x2 session (10 h 25, code `fa33eee`, same planning code and same episodes as JEPA-WM). Run folders:
+`results/jepa_wm_pusht_*_seed1_ep10/`, `results/dino_wm_pusht_*_seed1_ep10/` and
+`results/diffusion_pusht_*_seed1_ep50/`; table
 `results/pusht_summary.csv` and figure from `scripts/make_pusht_figure.py`. Intervals: 95% bootstrap over episodes;
 differences are paired on the same episodes of the same method.
 
@@ -629,33 +631,46 @@ differences are paired on the same episodes of the same method.
 | JEPA-WM | 2 | - | 4/10 [0.10, 0.70] | -0.30 [-0.70, +0.10] | - |
 | JEPA-WM | 4 | - | 2/10 [0.00, 0.50] | -0.50 [-0.80, -0.20] | - |
 | JEPA-WM | 4 | spread | 6/10 [0.30, 0.90] | -0.10 [-0.30, +0.00] | +0.40 [+0.10, +0.70] |
+| DINO-WM | 0 | - | 5/10 [0.20, 0.80] | - | - |
+| DINO-WM | 1 | - | 4/10 [0.10, 0.70] | -0.10 [-0.30, +0.00] | - |
+| DINO-WM | 2 | - | 1/10 [0.00, 0.30] | -0.40 [-0.70, -0.10] | - |
+| DINO-WM | 4 | - | 0/10 [0.00, 0.00] | -0.50 [-0.80, -0.20] | - |
+| DINO-WM | 4 | spread | 4/10 [0.10, 0.70] | -0.10 [-0.30, +0.00] | +0.40 [+0.10, +0.70] |
 | Diffusion policy | 0 | - | 32/50 [0.50, 0.78] | - | - |
 | Diffusion policy | 1 | - | 21/50 [0.28, 0.56] | -0.22 [-0.40, -0.04] | - |
 | Diffusion policy | 2 | - | 29/50 [0.44, 0.72] | -0.06 [-0.18, +0.06] | - |
 | Diffusion policy | 4 | - | 11/50 [0.10, 0.34] | -0.42 [-0.58, -0.24] | - |
 
-![Success rate against observation delay on Push-T, world model and diffusion policy](../figures/pusht_success_vs_delay.png)
+![Success rate against observation delay on Push-T, world models and diffusion policy](../figures/pusht_success_vs_delay.png)
 
 - **A policy without a world model is hurt by the delay too.** With observations 4 steps (0.4 s) late, the
   diffusion policy falls from 32/50 to 11/50 (paired difference -0.42 [-0.58, -0.24]), although it already executes
   8 actions per prediction without looking. Its mean best overlap with the target falls from 0.90 to 0.78.
 - **JEPA-WM shows the Wall pattern on a contact-rich task.** 7/10 without delay, 5/10 at delay 1, 4/10 at delay 2, 2/10 at delay 4
   (-0.50 [-0.80, -0.20]). The two episodes that survive delay 4 (1 and 7) also succeed in every other setting.
+- **DINO-WM follows the same pattern from a lower start.** 5/10 without delay, 4/10 at delay 1, 1/10 at delay 2
+  (-0.40 [-0.70, -0.10]) and 0/10 at delay 4 (-0.50 [-0.80, -0.20]). No episode succeeds under a delay that
+  failed without it. The 0/10 interval [0.00, 0.00] is a limit of the bootstrap with 10 episodes, not a measured
+  certainty.
 - **The compensation carries over.** At delay 4 it gives 6/10: the two episodes that survived plus four recovered
-  (3, 5, 6, 9), none lost (+0.40 [+0.10, +0.70]), one episode short of the run without delay. Nothing was tuned
-  for Push-T, and here the block's motion under contact is part of what the model must imagine.
+  (3, 5, 6, 9), none lost (+0.40 [+0.10, +0.70]), one episode short of the run without delay. For DINO-WM it
+  gives 4/10 from 0/10 (+0.40 [+0.10, +0.70]): episodes 1, 3, 7 and 9, four of its five clean successes. Nothing
+  was tuned for Push-T, and here the block's motion under contact is part of what the model must imagine.
 - **Delays 1 and 2 of the diffusion policy are not ordered**: 21/50 at delay 1 and 29/50 at delay 2. The same 50
   starting states are used, but a sampled action sequence that differs slightly sends an episode elsewhere, so
   single episodes flip in both directions; only the delay-4 drop is clear of that noise. No claim is made about
   delays 1 and 2.
-- The drops of the two methods (-0.42 and -0.50 at delay 4) look alike, but the tasks, the episode lengths and the
+- The drops of the diffusion policy and of the world models (-0.42 and -0.50 at delay 4) look alike, but the tasks, the episode lengths and the
   success criteria differ, so this is not evidence that they are equally sensitive.
 
 Caveats and what is missing:
 
-- One seed; 10 episodes for the world model, so one episode is 10 points and only the delay-4 drop and the
-  compensation gain have a paired interval that excludes zero. Delays 1 and 2 (5/10 and 4/10) are one episode apart.
-- DINO-WM was not run on Push-T.
+- One seed; 10 episodes per world-model run, so one episode is 10 points. The paired intervals that exclude zero
+  are the delay-4 drop and the compensation gain of both world models, and the delay-2 drop of DINO-WM. For
+  JEPA-WM, delays 1 and 2 (5/10 and 4/10) are one episode apart.
+- JEPA-WM against DINO-WM without delay (7/10 and 5/10) is two episodes: no claim about which model is better
+  on Push-T.
+- A DINO-WM episode took 1,232 to 1,260 s on a T4 against about 800 s for JEPA-WM.
 - The diffusion runs shared one GPU two at a time and the machine's CPU with the planner: an episode took 196 to
   264 s against 94 s alone. Timing does not change the results (the simulator is stepped, not real time).
 - The final distance of the world-model runs is jepa-wms' distance over the whole Push-T state (agent, block, angle,

@@ -41,7 +41,7 @@ Details and every number's source: [report](report/report.pdf), [experiments](do
 
 **Bonus, Push-T** (after the report; seed 1, details in [experiments](docs/experiments.md#bonus-push-t)). On a
 contact-rich task, JEPA-WM goes from 7/10 to 2/10 with a 4-step delay and back to 6/10 with the compensation
-(+0.40 [+0.10, +0.70]). The [LeRobot diffusion policy](https://huggingface.co/lerobot/diffusion_pusht), which has no
+(+0.40 [+0.10, +0.70]); DINO-WM goes from 5/10 to 0/10 and back to 4/10 (+0.40 [+0.10, +0.70]). The [LeRobot diffusion policy](https://huggingface.co/lerobot/diffusion_pusht), which has no
 world model to catch up with, falls from 32/50 to 11/50 under the same delay on its own Push-T task
 (-0.42 [-0.58, -0.24]). The two tasks differ, so only each method's own drop is compared.
 
@@ -84,7 +84,7 @@ disconnected runtime continues where it stopped), and ends with a table and a zi
 | 5 | [`week5_delay_compensation`](notebooks/week5_delay_compensation.ipynb) | delays 0, 1, 2, 4 with and without compensation, both models (`SEED = 5` for the second seed) | about 11 h on 2 x T4 per seed |
 | 5b | [`week5b_replan_on_surprise`](notebooks/week5b_replan_on_surprise.ipynb) | replanning on surprise: calibration, delay 4, noise 75 | about 20 h |
 | 6 | [`week6_video_episodes`](notebooks/week6_video_episodes.ipynb) | one episode replayed in 3 settings, then the video | about 40 min |
-| Bonus | [`bonus_pusht`](notebooks/bonus_pusht.ipynb) | Push-T: JEPA-WM delays and compensation, LeRobot diffusion policy delays (needs `HF_TOKEN`) | about 9 h on 2 x T4 |
+| Bonus | [`bonus_pusht`](notebooks/bonus_pusht.ipynb) | Push-T: JEPA-WM or DINO-WM delays and compensation, LeRobot diffusion policy delays (needs `HF_TOKEN`) | about 9 h on 2 x T4 (JEPA-WM and diffusion), 10 h 30 (DINO-WM) |
 
 Open any of them in Colab with `https://colab.research.google.com/github/redabens/wm-delay-robustness/blob/main/notebooks/<name>.ipynb`,
 or import it in Kaggle.

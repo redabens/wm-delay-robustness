@@ -84,6 +84,7 @@ Last updated: 2026-12-20 (week-6 video and final README, after PR #61; Drive lis
 | 2026-12-22 | Kaggle `bonus-pusht-feasibility`, runs | `FEASIBILITY = False`, `MAX_HOURS = 9.0`, 8 h 51: diffusion policy 32, 21, 29, 11 out of 50 at delays 0, 1, 2, 4; JEPA-WM 7, 4, 2 out of 10 at delays 0, 2, 4 and 6/10 at delay 4 with compensation; JEPA-WM delay 1 stopped by the cap after 9 episodes (5 successes), left out (see [experiments](experiments.md#bonus-results)) | code `4a10c45` |
 | 2026-12-23 | PR #64 | Push-T results in git (8 run folders), `scripts/make_pusht_figure.py`, `results/pusht_summary.csv`, `figures/pusht_success_vs_delay.png` | - |
 | 2026-12-27 | Kaggle `bonus-pusht-feasibility` v9 | Last episode of JEPA-WM at delay 1: previous output added as input, `ONLY = ['jepa_wm_delay1_none']`, `MAX_HOURS = 1.5`, launched from the editor; 1 h 15 in Kaggle's GPU queue, then 20 min. `RESUME_FROM` found the 9 episodes, episode 9 failed: 5/10. Table and figure updated | code `e1ccf95` |
+| 2026-12-27 | Kaggle `bonus-pusht-feasibility` v10 | DINO-WM on Push-T on Kaggle instead of Colab (quota reset the day before): `MODELS = ['dino_wm']`, `RUN_DIFFUSION = False`, `MAX_HOURS = 11.5`; 50 min in the GPU queue, then 10 h 25, two runs at a time. 5, 4, 1, 0 out of 10 at delays 0, 1, 2, 4 and 4/10 at delay 4 with compensation; 1,232 to 1,260 s per episode, peak GPU memory 2.75 GiB. Table and figure updated | code `fa33eee` |
 
 ## 2. Common setup (for the Method section)
 
@@ -631,7 +632,7 @@ remain possible.
 
 - Step 1, feasibility (`bonus_pusht.ipynb`, `FEASIBILITY = True`, about 1 h of Kaggle): dataset download and size, 2 clean JEPA-WM episodes, 5 clean diffusion episodes. Go on only if both pipelines run and a world-model episode takes 20 min or less; otherwise the bonus is dropped and the issues are closed with that reason.
 - Step 2, runs (one Kaggle T4 x2 session, 6 to 7 h expected): JEPA-WM at delays 0, 1, 2, 4 and delay 4 with compensation (10 episodes, about 11 GPU hours), diffusion policy at delays 0, 1, 2, 4 (50 episodes each).
-- Extra, on Colab: the same five world-model runs with DINO-WM (`MODELS = ["dino_wm"]`, `RUN_DIFFUSION = False`), about 18 h on one T4.
+- Extra: the same five world-model runs with DINO-WM (`MODELS = ["dino_wm"]`, `RUN_DIFFUSION = False`), planned on Colab (about 18 h on one T4). Done on 2026-12-27 on Kaggle T4 x2 instead, in 10 h 25.
 - Step 3, analysis (no GPU): results in git, a two-panel figure of success against delay with bootstrap intervals, a results section in `experiments.md`, a paragraph in the README. The report is not changed. Done on 2026-12-23; JEPA-WM at delay 1 added on 2026-12-27 (its last episode ran in a second session).
 
 ## 8. Limitations to state in the report

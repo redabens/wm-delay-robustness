@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,0,1,False,199.55738830566406,8.303268432617188,1259.889,cem,6,300,30,2,0.0,0.0,0.0,0,69.5939712524414,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,1,2,False,254.07598876953125,0.8550087213516235,1259.83,cem,6,300,30,2,0.0,0.0,0.0,0,41.702430725097656,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,2,3,False,172.37115478515625,11.129972457885742,1259.688,cem,6,300,30,2,0.0,0.0,0.0,0,254.4766082763672,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,3,4,True,35.680667877197266,13.406376838684082,1258.147,cem,6,300,30,2,0.0,0.0,0.0,0,54.98025131225586,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,4,5,False,717.94775390625,1.4428333044052124,1259.352,cem,6,300,30,2,0.0,0.0,0.0,0,109.2189712524414,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,5,6,False,384.99658203125,5.708924293518066,1258.831,cem,6,300,30,2,0.0,0.0,0.0,0,428.4290771484375,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,6,7,False,238.57489013671875,6.841887950897217,1260.381,cem,6,300,30,2,0.0,0.0,0.0,0,67.6393814086914,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,7,8,False,51.853797912597656,4.847411155700684,1259.669,cem,6,300,30,2,0.0,0.0,0.0,0,67.78761291503906,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,8,9,False,149.14723205566406,4.771542549133301,1261.494,cem,6,300,30,2,0.0,0.0,0.0,0,103.35152435302734,2,none,0,none,0,0
+dino_wm_pusht_replan2_delay2_seed1_ep10,dino_wm_pusht,pusht,1,9,10,False,47.56855773925781,8.887475967407227,1259.01,cem,6,300,30,2,0.0,0.0,0.0,0,24.30507469177246,2,none,0,none,0,0

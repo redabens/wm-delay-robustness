@@ -1,0 +1,11 @@
+run_id,model,env,seed,episode,episode_seed,success,end_distance,reward,episode_time_s,planner,horizon,num_samples,iterations,obs_delay_steps,obs_noise_std,obs_proprio_noise_std,obs_drop_prob,obs_frames_dropped,observed_end_distance,num_act_stepped,delay_compensation,compensated_steps,replan_trigger,plan_calls,surprise_replans
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,0,1,False,155.69821166992188,5.876121520996094,1225.871,cem,6,300,30,4,0.0,0.0,0.0,0,161.5540313720703,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,1,2,True,348.6297912597656,0.9306263327598572,1232.282,cem,6,300,30,4,0.0,0.0,0.0,0,40.23357391357422,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,2,3,False,167.14122009277344,11.129972457885742,1231.905,cem,6,300,30,4,0.0,0.0,0.0,0,138.19021606445312,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,3,4,True,59.17652130126953,11.294812202453613,1230.68,cem,6,300,30,4,0.0,0.0,0.0,0,109.13768005371094,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,4,5,False,158.41748046875,1.5430928468704224,1231.336,cem,6,300,30,4,0.0,0.0,0.0,0,76.09146881103516,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,5,6,False,374.2701110839844,5.708924293518066,1231.363,cem,6,300,30,4,0.0,0.0,0.0,0,362.8152160644531,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,6,7,False,114.52926635742188,6.949151039123535,1231.577,cem,6,300,30,4,0.0,0.0,0.0,0,168.60345458984375,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,7,8,True,132.48428344726562,4.827539443969727,1232.834,cem,6,300,30,4,0.0,0.0,0.0,0,45.27983856201172,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,8,9,False,157.49313354492188,7.808111190795898,1232.366,cem,6,300,30,4,0.0,0.0,0.0,0,98.79840087890625,2,spread,8,none,0,0
+dino_wm_pusht_replan2_delay4_comp_seed1_ep10,dino_wm_pusht,pusht,1,9,10,True,161.68978881835938,10.481525421142578,1231.681,cem,6,300,30,4,0.0,0.0,0.0,0,28.733108520507812,2,spread,8,none,0,0
